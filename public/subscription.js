@@ -1,6 +1,6 @@
 /************************************************
- * Vitaran - SUBSCRIPTION PAGE LOGIC V6.5
- * FIX: Default E-Commerce for new users + URL tab support
+ * Vitaran - SUBSCRIPTION PAGE LOGIC V6.4
+ * Handles: Redirect guard, Plan switching, Payment + Upgrade + Auto Tab
  ************************************************/
 
 // ================= SUBSCRIPTION PAGE GUARD =================
@@ -27,6 +27,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       console.log("Subscription guard error:", err);
     }
   }
+
+  // 🔥 FIX: Yahan flag mat hatao - sirf upgrade complete hone ke baad hatana hai
+  // localStorage.removeItem("allowUpgrade"); // ❌ Ye hata diya
+  // localStorage.removeItem("upgradeTarget"); // ❌ Ye bhi hata diya
   
   document.body.style.display = "block";
   
@@ -37,7 +41,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   
   console.log("🔥 Opening tab:", tabParam, "| Plan:", planParam, "| allowUpgrade:", allowUpgrade);
   
-  // 🔥 FIX: Tab ke hisaab se view set karo - DEFAULT E-COMMERCE
+  // Tab ke hisaab se view set karo
   if(tabParam === 'food') {
     showQuick();
     showFood();
@@ -46,14 +50,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     showGrocery();
   } else if(tabParam === 'ecom') {
     showEcom();
+    showFood();
   } else if(tabParam === 'all') {
     showAll();
   } else if(planParam === 'both') {
     showQuick();
     showBoth();
   } else {
-    // 🔥 DEFAULT: E-COMMERCE FOR NEW USERS
+    // Default view
     showEcom();
+    showFood();
   }
 });
 
@@ -155,6 +161,7 @@ async function buyPlan(plan, amount){
       order_id: orderData.order.id,
 
       handler: async function () {
+        // 🔥 FIX: Yahan check karo flag abhi bhi hai
         const isUpgrade = localStorage.getItem("allowUpgrade");
         console.log("🔥 Payment Success | isUpgrade:", isUpgrade);
         
