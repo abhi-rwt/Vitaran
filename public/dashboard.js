@@ -1,9 +1,9 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.6
- * FIX: Sub-filters click = show orders with Upgrade button
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.7
+ * FIX: Sub-filters only on Quick Commerce + No auto-upgrade
  ************************************************/
 
-console.log("🔥🔥🔥 JS FILE V6.6 LOADED 🔥🔥🔥");
+console.log("🔥🔥🔥 JS FILE V6.7 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -100,7 +100,7 @@ function updateStatsUI(){
 
 // 🔥 MAIN INIT
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("🔥 Dashboard JS V6.6 DOM Loaded");
+    console.log("🔥 Dashboard JS V6.7 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -391,13 +391,13 @@ function getUpgradeCategory(targetPlatform){
 function handleMainFilter(plan){
     console.log("🔥 Main button clicked:", plan);
     const subPlanRow = document.getElementById('subPlanFilters');
-    const planLower = currentPlan? currentPlan.toLowerCase() : "";
 
     if(plan === "Quick Commerce"){
         subPlanRow.style.display = "flex";
         renderSubFilters();
 
-        // Auto select based on plan
+        // Auto select based on current plan
+        const planLower = currentPlan? currentPlan.toLowerCase() : "";
         if(planLower.includes("food") &&!planLower.includes("grocery") &&!planLower.includes("e-commerce")) {
             currentFilter = "Food";
         } else if(planLower.includes("grocery") &&!planLower.includes("food") &&!planLower.includes("e-commerce")) {
@@ -447,7 +447,7 @@ function renderSubFilters() {
   });
 }
 
-/* ================= FILTER BUTTONS INIT ================= */
+/* ================= 🔥 FILTER BUTTONS INIT - FIXED ================= */
 
 function initFilterButtons(){
     const mainBtns = document.querySelectorAll('.main-plans.filter-btn');
@@ -456,22 +456,34 @@ function initFilterButtons(){
     const planLower = currentPlan? currentPlan.toLowerCase() : "";
     console.log("🔥 initFilterButtons planLower:", planLower);
 
+    // Auto filter set based on plan
     if(planLower.includes("all-in-one") || planLower.includes("all in one")){
         currentFilter = "All-in-One";
+        subPlanRow.style.display = "none";
     } else if(planLower.includes("food") && planLower.includes("e-commerce")) {
         currentFilter = "E-Commerce";
+        subPlanRow.style.display = "none";
     } else if(planLower.includes("grocery") && planLower.includes("e-commerce")) {
         currentFilter = "E-Commerce";
+        subPlanRow.style.display = "none";
     } else if(planLower.includes("e-commerce") || planLower.includes("ecommerce")){
         currentFilter = "E-Commerce";
+        subPlanRow.style.display = "none";
     } else if(planLower.includes("both")){
         currentFilter = "Both";
+        subPlanRow.style.display = "flex";
+        renderSubFilters();
     } else if(planLower.includes("food")){
         currentFilter = "Food";
+        subPlanRow.style.display = "flex";
+        renderSubFilters();
     } else if(planLower.includes("grocery")){
         currentFilter = "Grocery";
+        subPlanRow.style.display = "flex";
+        renderSubFilters();
     } else {
         currentFilter = "E-Commerce";
+        subPlanRow.style.display = "none";
     }
 
     console.log("🔥 Plan:", currentPlan, "| Auto Filter:", currentFilter);
@@ -482,9 +494,6 @@ function initFilterButtons(){
         });
     });
 
-    // Quick Commerce ke liye hamesha sub filters dikhao
-    subPlanRow.style.display = "flex";
-    renderSubFilters();
     updateFilterUI();
 }
 
