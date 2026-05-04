@@ -1,8 +1,8 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.4
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.5
  ************************************************/
 
-console.log("🔥🔥🔥 JS FILE V6.4 LOADED 🔥🔥🔥");
+console.log("🔥🔥🔥 JS FILE V6.5 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -99,7 +99,7 @@ function updateStatsUI(){
 
 // 🔥 MAIN INIT - FIXED WITH DEBUG
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("🔥 Dashboard JS V6.4 DOM Loaded");
+    console.log("🔥 Dashboard JS V6.5 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -418,16 +418,19 @@ function handleMainFilter(plan){
     const planLower = currentPlan? currentPlan.toLowerCase() : "";
 
     if(plan === "Quick Commerce"){
-        // 🔥 FIX 3: Sirf BOTH plan mein sub filter dikhao
-        if(planLower.includes("both")) {
+        // 🔥 FIX 3: Plan ke hisaab se sub filter dikhao
+        if(planLower.includes("both") || planLower.includes("all-in-one")) {
             subPlanRow.style.display = "flex";
             currentFilter = "Both";
+            renderSubFilters();
         } else if(planLower.includes("food") &&!planLower.includes("e-commerce")) {
-            subPlanRow.style.display = "none";
+            subPlanRow.style.display = "flex";
             currentFilter = "Food";
+            renderSubFilters();
         } else if(planLower.includes("grocery") &&!planLower.includes("e-commerce")) {
-            subPlanRow.style.display = "none";
+            subPlanRow.style.display = "flex";
             currentFilter = "Grocery";
+            renderSubFilters();
         } else {
             subPlanRow.style.display = "none";
             currentFilter = "Food";
@@ -448,11 +451,46 @@ function handleSubFilter(subplan){
     initDashboard();
 }
 
+/* ================= 🔥 FIX: RENDER SUB FILTERS BASED ON PLAN ================= */
+
+function renderSubFilters() {
+  const subPlanRow = document.getElementById('subPlanFilters');
+  if (!subPlanRow) return;
+
+  const plan = currentPlan? currentPlan.toLowerCase() : '';
+
+  const hasFood = plan.includes('food') || plan.includes('both') || plan.includes('all-in-one');
+  const hasGrocery = plan.includes('grocery') || plan.includes('both') || plan.includes('all-in-one');
+  const hasBoth = (hasFood && hasGrocery) || plan.includes('both') || plan.includes('all-in-one');
+
+  let html = '';
+
+  if (hasFood) {
+    html += `<button class="sub-plans filter-btn ${currentFilter === 'Food'? 'active' : ''}" data-subplan="Food">Food</button>`;
+  }
+
+  if (hasGrocery) {
+    html += `<button class="sub-plans filter-btn ${currentFilter === 'Grocery'? 'active' : ''}" data-subplan="Grocery">Grocery</button>`;
+  }
+
+  if (hasBoth) {
+    html += `<button class="sub-plans filter-btn ${currentFilter === 'Both'? 'active' : ''}" data-subplan="Both">Both</button>`;
+  }
+
+  subPlanRow.innerHTML = html;
+
+  // Re-attach click handlers
+  document.querySelectorAll('.sub-plans.filter-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      handleSubFilter(this.dataset.subplan);
+    });
+  });
+}
+
 /* ================= FILTER BUTTONS INIT ================= */
 
 function initFilterButtons(){
     const mainBtns = document.querySelectorAll('.main-plans.filter-btn');
-    const subBtns = document.querySelectorAll('.sub-plans.filter-btn');
     const subPlanRow = document.getElementById('subPlanFilters');
 
     const planLower = currentPlan? currentPlan.toLowerCase() : "";
@@ -485,15 +523,10 @@ function initFilterButtons(){
         });
     });
 
-    subBtns.forEach(btn => {
-        btn.addEventListener('click', function() {
-            handleSubFilter(this.dataset.subplan);
-        });
-    });
-
-    // 🔥 FIX 5: SUB FILTER SIRF BOTH MEIN
-    if(planLower.includes("both")){
+    // 🔥 FIX 5: SUB FILTER PLAN KE HISAB SE
+    if(planLower.includes("food") || planLower.includes("grocery") || planLower.includes("both") || planLower.includes("all-in-one")){
         subPlanRow.style.display = "flex";
+        renderSubFilters();
     } else {
         subPlanRow.style.display = "none";
     }
@@ -517,7 +550,7 @@ function updateFilterUI(){
     });
 }
 
-/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V6.4 ================= */
+/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V6.5 ================= */
 
 function initDashboard(){
     const tbody = document.getElementById("ordersTableBody");
