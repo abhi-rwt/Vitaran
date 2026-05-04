@@ -102,7 +102,7 @@ app.post("/api/auth/login", async (req, res) => {
   }
 });
 
-/* ===================== GET CURRENT USER ===================== */
+/* ===================== GET CURRENT USER - 🔥 FIXED ===================== */
 app.post("/api/auth/me", async (req, res) => {
   try {
     const { token } = req.body;
@@ -119,9 +119,13 @@ app.post("/api/auth/me", async (req, res) => {
     res.json({
       success: true,
       user: {
+        _id: user._id, // 🔥 FIX: ID bhej raha hu
         name: user.name,
         email: user.email,
-        plan: user.plan
+        plan: user.plan,
+        photo: user.photo || null,
+        isFirstLogin: user.isFirstLogin || false,
+        isVerified: user.isVerified || false
       }
     });
 

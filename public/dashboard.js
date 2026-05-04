@@ -1,8 +1,8 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.3
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.4
  ************************************************/
 
-console.log("🔥🔥🔥 JS FILE V6.3 LOADED 🔥🔥🔥");
+console.log("🔥🔥🔥 JS FILE V6.4 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -99,7 +99,7 @@ function updateStatsUI(){
 
 // 🔥 MAIN INIT - FIXED WITH DEBUG
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("🔥 Dashboard JS V6.3 DOM Loaded");
+    console.log("🔥 Dashboard JS V6.4 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -137,9 +137,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         const userId = user._id;
         localStorage.setItem('userId', userId);
 
-        const planBadge = document.querySelector(".badge");
-        if(planBadge) planBadge.innerText = user.plan + " Active";
+        // 🔥 FIX 1: PLAN BADGE WITH ARROW
         currentPlan = user.plan;
+        updatePlanBadge(user.plan);
         console.log("🔥 currentPlan set to:", currentPlan);
 
         if (user.isFirstLogin &&!user.isVerified) {
@@ -167,6 +167,34 @@ document.addEventListener("DOMContentLoaded", async () => {
         window.location.href = "login.html";
     }
 });
+
+/* =========================================
+   🔥 FIX 1: PLAN BADGE WITH ARROW
+========================================= */
+
+function updatePlanBadge(plan) {
+    const planBadge = document.getElementById("planBadge");
+    if (!planBadge) return;
+
+    let displayPlan = plan || 'No Plan';
+    const planLower = plan? plan.toLowerCase() : '';
+
+    if (planLower.includes('food') && planLower.includes('e-commerce')) {
+        displayPlan = 'Food → E-commerce Active';
+    } else if (planLower.includes('grocery') && planLower.includes('e-commerce')) {
+        displayPlan = 'Grocery → E-commerce Active';
+    } else if (planLower.includes('food') && planLower.includes('grocery') && planLower.includes('e-commerce')) {
+        displayPlan = 'All-in-One Active';
+    } else if (planLower.includes('both')) {
+        displayPlan = 'Food + Grocery Active';
+    } else if (planLower.includes('all-in-one')) {
+        displayPlan = 'All-in-One Active';
+    } else {
+        displayPlan = plan + ' Active';
+    }
+
+    planBadge.textContent = displayPlan;
+}
 
 /* =========================================
    STATS FILTER INIT
@@ -268,6 +296,7 @@ function getLogo(name){
     return `/logos/${map[name] || "default.png"}`;
 }
 
+// 🔥 FIX 2: GET ALLOWED PLATFORMS - FOOD-ECOMMERCE SUPPORT
 function getAllowedPlatforms(plan){
     if(!plan) return [];
     plan = plan.toString().toLowerCase().trim();
@@ -276,6 +305,16 @@ function getAllowedPlatforms(plan){
     if(plan.includes("all-in-one") || plan.includes("all in one")) {
         console.log("🔥 Allowed: ALL");
         return PLATFORM_CONFIG.all;
+    }
+    // 🔥 FOOD + E-COMMERCE
+    if(plan.includes("food") && plan.includes("e-commerce")) {
+        console.log("🔥 Allowed: FOOD + E-COMMERCE");
+        return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.ecommerce];
+    }
+    // 🔥 GROCERY + E-COMMERCE
+    if(plan.includes("grocery") && plan.includes("e-commerce")) {
+        console.log("🔥 Allowed: GROCERY + E-COMMERCE");
+        return [...PLATFORM_CONFIG.grocery,...PLATFORM_CONFIG.ecommerce];
     }
     if(plan.includes("e-commerce") || plan.includes("ecommerce")) {
         console.log("🔥 Allowed: E-COMMERCE");
@@ -323,7 +362,7 @@ function getUpgradeCategory(targetPlatform){
 
     // Case 1: Koi plan nahi hai
     if(!currentPlanLower || currentPlanLower === 'none') {
-        return targetCategory; // Jo click kiya wahi
+        return targetCategory;
     }
 
     // Case 2: Already All-in-One
@@ -332,24 +371,24 @@ function getUpgradeCategory(targetPlatform){
     }
 
     // Case 3: Food plan hai
-    if(currentPlanLower.includes("food") && !currentPlanLower.includes("grocery") && !currentPlanLower.includes("e-commerce")) {
-        if(targetCategory === "quick-commerce-food") return "quick-commerce-food"; // Same
-        if(targetCategory === "quick-commerce-grocery") return "both"; // Food + Grocery
-        if(targetCategory === "e-commerce") return "food-ecommerce"; // 🔥 Food + Ecom
+    if(currentPlanLower.includes("food") &&!currentPlanLower.includes("grocery") &&!currentPlanLower.includes("e-commerce")) {
+        if(targetCategory === "quick-commerce-food") return "quick-commerce-food";
+        if(targetCategory === "quick-commerce-grocery") return "both";
+        if(targetCategory === "e-commerce") return "food-ecommerce";
     }
 
     // Case 4: Grocery plan hai
-    if(currentPlanLower.includes("grocery") && !currentPlanLower.includes("food") && !currentPlanLower.includes("e-commerce")) {
-        if(targetCategory === "quick-commerce-grocery") return "quick-commerce-grocery"; // Same
-        if(targetCategory === "quick-commerce-food") return "both"; // Grocery + Food
-        if(targetCategory === "e-commerce") return "grocery-ecommerce"; // 🔥 Grocery + Ecom
+    if(currentPlanLower.includes("grocery") &&!currentPlanLower.includes("food") &&!currentPlanLower.includes("e-commerce")) {
+        if(targetCategory === "quick-commerce-grocery") return "quick-commerce-grocery";
+        if(targetCategory === "quick-commerce-food") return "both";
+        if(targetCategory === "e-commerce") return "grocery-ecommerce";
     }
 
     // Case 5: E-commerce plan hai
     if(currentPlanLower.includes("e-commerce") || currentPlanLower.includes("ecommerce")) {
-        if(targetCategory === "e-commerce") return "e-commerce"; // Same
-        if(targetCategory === "quick-commerce-food") return "food-ecommerce"; // 🔥 Ecom + Food
-        if(targetCategory === "quick-commerce-grocery") return "grocery-ecommerce"; // 🔥 Ecom + Grocery
+        if(targetCategory === "e-commerce") return "e-commerce";
+        if(targetCategory === "quick-commerce-food") return "food-ecommerce";
+        if(targetCategory === "quick-commerce-grocery") return "grocery-ecommerce";
     }
 
     // Case 6: Both plan hai - koi bhi click = All-in-One
@@ -362,7 +401,7 @@ function getUpgradeCategory(targetPlatform){
         if(targetCategory === "quick-commerce-grocery") return "all-in-one";
         return "food-ecommerce";
     }
-    
+
     if(currentPlanLower.includes("grocery-ecommerce")) {
         if(targetCategory === "quick-commerce-food") return "all-in-one";
         return "grocery-ecommerce";
@@ -379,11 +418,20 @@ function handleMainFilter(plan){
     const planLower = currentPlan? currentPlan.toLowerCase() : "";
 
     if(plan === "Quick Commerce"){
-        subPlanRow.style.display = "flex";
-        if(planLower.includes("food")) currentFilter = "Food";
-        else if(planLower.includes("grocery")) currentFilter = "Grocery";
-        else if(planLower.includes("both")) currentFilter = "Both";
-        else currentFilter = "Food";
+        // 🔥 FIX 3: Sirf BOTH plan mein sub filter dikhao
+        if(planLower.includes("both")) {
+            subPlanRow.style.display = "flex";
+            currentFilter = "Both";
+        } else if(planLower.includes("food") &&!planLower.includes("e-commerce")) {
+            subPlanRow.style.display = "none";
+            currentFilter = "Food";
+        } else if(planLower.includes("grocery") &&!planLower.includes("e-commerce")) {
+            subPlanRow.style.display = "none";
+            currentFilter = "Grocery";
+        } else {
+            subPlanRow.style.display = "none";
+            currentFilter = "Food";
+        }
     } else {
         subPlanRow.style.display = "none";
         currentFilter = plan;
@@ -410,16 +458,21 @@ function initFilterButtons(){
     const planLower = currentPlan? currentPlan.toLowerCase() : "";
     console.log("🔥 initFilterButtons planLower:", planLower);
 
+    // 🔥 FIX 4: FILTER LOGIC - FOOD-ECOMMERCE SUPPORT
     if(planLower.includes("all-in-one") || planLower.includes("all in one")){
         currentFilter = "All-in-One";
+    } else if(planLower.includes("food") && planLower.includes("e-commerce")) {
+        currentFilter = "E-Commerce"; // Food-Ecommerce mein E-Com default
+    } else if(planLower.includes("grocery") && planLower.includes("e-commerce")) {
+        currentFilter = "E-Commerce"; // Grocery-Ecommerce mein E-Com default
     } else if(planLower.includes("e-commerce") || planLower.includes("ecommerce")){
         currentFilter = "E-Commerce";
+    } else if(planLower.includes("both")){
+        currentFilter = "Both";
     } else if(planLower.includes("food")){
         currentFilter = "Food";
     } else if(planLower.includes("grocery")){
         currentFilter = "Grocery";
-    } else if(planLower.includes("both")){
-        currentFilter = "Both";
     } else {
         currentFilter = "E-Commerce";
     }
@@ -438,8 +491,11 @@ function initFilterButtons(){
         });
     });
 
-    if(planLower.includes("quick commerce") || planLower.includes("food") || planLower.includes("grocery") || planLower.includes("both")){
+    // 🔥 FIX 5: SUB FILTER SIRF BOTH MEIN
+    if(planLower.includes("both")){
         subPlanRow.style.display = "flex";
+    } else {
+        subPlanRow.style.display = "none";
     }
     updateFilterUI();
 }
@@ -461,10 +517,10 @@ function updateFilterUI(){
     });
 }
 
-/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V6.3 ================= */
+/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V6.4 ================= */
 
 function initDashboard(){
-    const tbody = document.querySelector(".table tbody");
+    const tbody = document.getElementById("ordersTableBody");
     if(!tbody) return;
     tbody.innerHTML = "";
 
@@ -527,8 +583,7 @@ function initDashboard(){
                 let category = getUpgradeCategory(o.platform);
                 console.log("🔥 Platform:", o.platform, "| Final Category:", category, "| currentFilter:", currentFilter, "| currentPlan:", currentPlan);
 
-                // 🔥 FIX: Platform ke hisaab se tab decide karo
-                let targetTab = 'ecom'; // default
+                let targetTab = 'ecom';
                 if(['Swiggy','Zomato'].includes(o.platform)) targetTab = 'food';
                 else if(['Zepto','Instamart','Blinkit'].includes(o.platform)) targetTab = 'grocery';
                 else if(['Amazon','Flipkart','Meesho','Myntra'].includes(o.platform)) targetTab = 'ecom';
@@ -536,7 +591,7 @@ function initDashboard(){
 
                 showToast(`Upgrade to ${category} plan`);
                 localStorage.setItem("allowUpgrade", "true");
-                localStorage.setItem("upgradeTarget", targetTab); // 👈 Tab info save
+                localStorage.setItem("upgradeTarget", targetTab);
                 setTimeout(()=>{
                     window.location.href = `subscription.html?plan=${category}&tab=${targetTab}`;
                 }, 800);

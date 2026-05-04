@@ -214,7 +214,7 @@ padding:30px;
 display:grid;
 grid-template-columns:2fr 1fr;
 gap:25px;
-align-items:start; /* 🔥 FIX: Align top */
+align-items:start;
 }
 
 /* ================= CARD ================= */
@@ -361,10 +361,31 @@ color:#0a58ff;
 
 /* ================= TABLE - CENTER ALIGNED + SCROLL FIX ================= */
 
-/* 🔥 TABLE SCROLL FIX */
-.orders-section {
-    max-height: 65vh;
+/* 🔥 FIX 1: TABLE WRAPPER - SIRF TABLE SCROLL HOGA */
+.table-wrapper {
+    max-height: calc(100vh - 450px);
     overflow-y: auto;
+    overflow-x: auto;
+    border-radius: 8px;
+}
+
+.table-wrapper::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.table-wrapper::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+}
+
+.table-wrapper::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* 🔥 FIX 2: Orders section se scroll hatao */
+.orders-section {
+    overflow: visible;
 }
 
 .table{
@@ -372,12 +393,15 @@ width:100%;
 border-collapse:collapse;
 }
 
+.table thead {
+    position: sticky;
+    top: 0;
+    background: #fff;
+    z-index: 10;
+}
+
 .table thead tr{
 border-bottom:2px solid #e5e7eb;
-position: sticky; /* 🔥 HEADER STICKY */
-top: 0;
-background: #fff;
-z-index: 10;
 }
 
 .table th{
@@ -388,6 +412,7 @@ color:#6b7280;
 text-align:center;
 text-transform:uppercase;
 letter-spacing:0.5px;
+background: #fff;
 }
 
 .table td{
@@ -432,11 +457,12 @@ font-weight:bold;
 
 /* ================= MAP - STICKY FIX ================= */
 
-/* 🔥 MAP STICKY FIX */
+/* 🔥 FIX 3: MAP STICKY FINAL */
 .right-col {
     position: sticky;
     top: 20px;
     height: fit-content;
+    max-height: calc(100vh - 40px);
 }
 
 .map-box{
@@ -637,8 +663,12 @@ transform:scale(1);
 grid-template-columns:1fr;
 }
 .right-col {
-    position: relative; /* 🔥 MOBILE PE STICKY HATA DO */
+    position: relative;
     top: 0;
+    max-height: none;
+}
+.table-wrapper {
+    max-height: 500px;
 }
 }
 
@@ -787,13 +817,21 @@ body.dark .filter-btn:disabled {
   opacity: 0.3;
 }
 
+body.dark .table-wrapper::-webkit-scrollbar-thumb {
+    background: #475569;
+}
+
+body.dark .table thead {
+  background: #1e293b;
+}
+
 body.dark .table thead tr {
   border-bottom-color: #334155;
-  background: #1e293b; /* 🔥 DARK MODE STICKY HEADER */
 }
 
 body.dark .table th {
   color: #94a3b8;
+  background: #1e293b;
 }
 
 body.dark .table td {

@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
     
     <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-    <script src="dashboard.js?v=5" defer></script>
+    <script src="dashboard.js?v=6" defer></script>
 </head>
 
 <body>
@@ -24,7 +24,8 @@
     </div>
 
     <div class="header-right">
-        <span class="badge">Checking Plan...</span>
+        <!-- 🔥 FIX 1: ID add kiya badge mein -->
+        <span class="badge" id="planBadge">Checking Plan...</span>
         
         <div class="menu-container">
             <img id="userPhoto" class="user-photo" src="/logos/default.png" onclick="toggleMenu()">
@@ -97,21 +98,24 @@
                     </div>
                 </div>
 
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Platform</th>
-                            <th>Order</th>
-                            <th>Payment</th>
-                            <th>Amount</th>
-                            <th>KM</th>
-                            <th>Profit</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
+                <!-- 🔥 FIX 2: Table wrapper add kiya scroll ke liye -->
+                <div class="table-wrapper">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Platform</th>
+                                <th>Order</th>
+                                <th>Payment</th>
+                                <th>Amount</th>
+                                <th>KM</th>
+                                <th>Profit</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ordersTableBody">
                         </tbody>
-                </table>
+                    </table>
+                </div>
             </section>
         </div>
 
