@@ -1,9 +1,9 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.5
- * FIX: Show all sub-filters, lock unavailable ones
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.6
+ * FIX: Sub-filters click = show orders with Upgrade button
  ************************************************/
 
-console.log("🔥🔥🔥 JS FILE V6.5 LOADED 🔥🔥🔥");
+console.log("🔥🔥🔥 JS FILE V6.6 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -100,7 +100,7 @@ function updateStatsUI(){
 
 // 🔥 MAIN INIT
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("🔥 Dashboard JS V6.5 DOM Loaded");
+    console.log("🔥 Dashboard JS V6.6 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -386,7 +386,7 @@ function getUpgradeCategory(targetPlatform){
     return targetCategory;
 }
 
-/* ================= 🔥 FILTER BUTTON HANDLERS ================= */
+/* ================= 🔥 FILTER BUTTON HANDLERS - FIXED ================= */
 
 function handleMainFilter(plan){
     console.log("🔥 Main button clicked:", plan);
@@ -416,43 +416,21 @@ function handleMainFilter(plan){
     initDashboard();
 }
 
+// 🔥 FIX: Sub-filter pe click = sirf filter change, upgrade nahi
 function handleSubFilter(subplan){
     console.log("🔥 Sub button clicked:", subplan);
-
-    // Check if user has access to this subplan
-    const planLower = currentPlan? currentPlan.toLowerCase() : "";
-    const hasAccess =
-        (subplan === "Food" && (planLower.includes("food") || planLower.includes("both") || planLower.includes("all-in-one"))) ||
-        (subplan === "Grocery" && (planLower.includes("grocery") || planLower.includes("both") || planLower.includes("all-in-one"))) ||
-        (subplan === "Both" && (planLower.includes("both") || planLower.includes("all-in-one")));
-
-    if(!hasAccess){
-        // Redirect to upgrade
-        let targetPlatform = subplan === "Food"? "Swiggy" : subplan === "Grocery"? "Zepto" : "Swiggy";
-        let category = getUpgradeCategory(targetPlatform);
-        let targetTab = subplan === "Food"? 'food' : subplan === "Grocery"? 'grocery' : 'all';
-
-        showToast(`Upgrade to access ${subplan} orders`);
-        localStorage.setItem("allowUpgrade", "true");
-        localStorage.setItem("upgradeTarget", targetTab);
-        setTimeout(()=>{
-            window.location.href = `subscription.html?plan=${category}&tab=${targetTab}`;
-        }, 800);
-        return;
-    }
-
     currentFilter = subplan;
     updateFilterUI();
     initDashboard();
 }
 
-/* ================= 🔥 FIX: SHOW ALL SUB FILTERS ================= */
+/* ================= 🔥 SHOW ALL SUB FILTERS ALWAYS ================= */
 
 function renderSubFilters() {
   const subPlanRow = document.getElementById('subPlanFilters');
   if (!subPlanRow) return;
 
-  // Always show all 3 buttons
+  // Hamesha teeno dikhao
   let html = `
     <button class="sub-plans filter-btn ${currentFilter === 'Food'? 'active' : ''}" data-subplan="Food">Food</button>
     <button class="sub-plans filter-btn ${currentFilter === 'Grocery'? 'active' : ''}" data-subplan="Grocery">Grocery</button>
@@ -461,7 +439,7 @@ function renderSubFilters() {
 
   subPlanRow.innerHTML = html;
 
-  // Re-attach click handlers
+  // Click handlers - sirf filter change karega, upgrade nahi
   document.querySelectorAll('.sub-plans.filter-btn').forEach(btn => {
     btn.addEventListener('click', function() {
       handleSubFilter(this.dataset.subplan);
@@ -504,7 +482,7 @@ function initFilterButtons(){
         });
     });
 
-    // Always show sub filters for Quick Commerce
+    // Quick Commerce ke liye hamesha sub filters dikhao
     subPlanRow.style.display = "flex";
     renderSubFilters();
     updateFilterUI();
