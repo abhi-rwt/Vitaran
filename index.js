@@ -21,6 +21,18 @@ app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "login.html"));
 });
 
+/* =========================== RESET USERS (TEMP) =========================== */
+app.get("/reset-users", async (req,res)=>{
+    try{
+        await User.deleteMany({});
+        res.send("All users deleted ✅");
+    }catch(err){
+        console.log("Reset Error:", err);
+        res.send("Error ❌");
+    }
+});
+/* ========================================================================= */
+
 /* ===================== MONGODB CONNECTION ===================== */
 mongoose.connect(process.env.MONGO_URI)
 .then(() => console.log("🟢 MongoDB Connected (Vitaran DB)"))
@@ -102,7 +114,7 @@ app.post("/api/auth/login", async (req, res) => {
   }
 });
 
-/* ===================== GET CURRENT USER - 🔥 FIXED ===================== */
+/* ===================== GET CURRENT USER ===================== */
 app.post("/api/auth/me", async (req, res) => {
   try {
     const { token } = req.body;
@@ -119,7 +131,7 @@ app.post("/api/auth/me", async (req, res) => {
     res.json({
       success: true,
       user: {
-        _id: user._id, // 🔥 FIX: ID bhej raha hu
+        _id: user._id,
         name: user.name,
         email: user.email,
         plan: user.plan,
@@ -221,7 +233,6 @@ app.post("/api/subscription/upgrade", async (req, res) => {
 
     let finalPlan = plan;
 
-    // 🔥 EXACT MERGE RULES
     if (currentCategory === "allinone") {
       finalPlan = `All-in-One ${duration}`;
     }
@@ -234,17 +245,14 @@ app.post("/api/subscription/upgrade", async (req, res) => {
     else if (currentCategory === "both" && newCategory === "ecommerce") {
       finalPlan = `All-in-One ${duration}`;
     }
-    // Food + Grocery = Both
     else if ((currentCategory === "food" && newCategory === "grocery") ||
              (currentCategory === "grocery" && newCategory === "food")) {
       finalPlan = `Both ${duration}`;
     }
-    // Food + E-commerce = Food E-commerce
     else if ((currentCategory === "food" && newCategory === "ecommerce") ||
              (currentCategory === "ecommerce" && newCategory === "food")) {
       finalPlan = `Food E-commerce ${duration}`;
     }
-    // Grocery + E-commerce = Grocery E-commerce
     else if ((currentCategory === "grocery" && newCategory === "ecommerce") ||
              (currentCategory === "ecommerce" && newCategory === "grocery")) {
       finalPlan = `Grocery E-commerce ${duration}`;
