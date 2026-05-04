@@ -1,8 +1,9 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.4
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.5
+ * FIX: Show all sub-filters, lock unavailable ones
  ************************************************/
 
-console.log("🔥🔥🔥 JS FILE V6.4 LOADED 🔥🔥🔥");
+console.log("🔥🔥🔥 JS FILE V6.5 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -38,7 +39,7 @@ window.onclick = function(e) {
 }
 
 /* =========================================
-   STATS SYSTEM - 🔥 FIXED BACKEND COMPATIBLE
+   STATS SYSTEM
 ========================================= */
 
 let stats = {
@@ -97,9 +98,9 @@ function updateStatsUI(){
     if(titleEl) titleEl.innerText = titles[currentStatsFilter] || "Dashboard Stats";
 }
 
-// 🔥 MAIN INIT - FIXED WITH DEBUG
+// 🔥 MAIN INIT
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("🔥 Dashboard JS V6.4 DOM Loaded");
+    console.log("🔥 Dashboard JS V6.5 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -129,15 +130,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (!res.ok) throw new Error('Auth failed');
 
         const data = await res.json();
-        console.log("🔥 API /api/auth/me Response:", data);
-
         const user = data.user || data;
-        console.log("🔥 User Plan from API:", user.plan);
-
         const userId = user._id;
         localStorage.setItem('userId', userId);
 
-        // 🔥 FIX 1: PLAN BADGE WITH ARROW
         currentPlan = user.plan;
         updatePlanBadge(user.plan);
         console.log("🔥 currentPlan set to:", currentPlan);
@@ -169,7 +165,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 /* =========================================
-   🔥 FIX 1: PLAN BADGE WITH ARROW
+   🔥 PLAN BADGE WITH ARROW
 ========================================= */
 
 function updatePlanBadge(plan) {
@@ -296,40 +292,29 @@ function getLogo(name){
     return `/logos/${map[name] || "default.png"}`;
 }
 
-// 🔥 FIX 2: GET ALLOWED PLATFORMS - FOOD-ECOMMERCE SUPPORT
 function getAllowedPlatforms(plan){
     if(!plan) return [];
     plan = plan.toString().toLowerCase().trim();
-    console.log("🔥 getAllowedPlatforms input:", plan);
 
     if(plan.includes("all-in-one") || plan.includes("all in one")) {
-        console.log("🔥 Allowed: ALL");
         return PLATFORM_CONFIG.all;
     }
-    // 🔥 FOOD + E-COMMERCE
     if(plan.includes("food") && plan.includes("e-commerce")) {
-        console.log("🔥 Allowed: FOOD + E-COMMERCE");
         return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.ecommerce];
     }
-    // 🔥 GROCERY + E-COMMERCE
     if(plan.includes("grocery") && plan.includes("e-commerce")) {
-        console.log("🔥 Allowed: GROCERY + E-COMMERCE");
         return [...PLATFORM_CONFIG.grocery,...PLATFORM_CONFIG.ecommerce];
     }
     if(plan.includes("e-commerce") || plan.includes("ecommerce")) {
-        console.log("🔥 Allowed: E-COMMERCE");
         return PLATFORM_CONFIG.ecommerce;
     }
     if(plan.includes("both")) {
-        console.log("🔥 Allowed: BOTH - Food + Grocery");
         return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.grocery];
     }
     if(plan.includes("food")) {
-        console.log("🔥 Allowed: FOOD");
         return PLATFORM_CONFIG.food;
     }
     if(plan.includes("grocery")) {
-        console.log("🔥 Allowed: GROCERY");
         return PLATFORM_CONFIG.grocery;
     }
 
@@ -352,51 +337,42 @@ function getSubscriptionCategory(platform){
     return "all-in-one";
 }
 
-/* ================= 🔥 UPGRADE LOGIC - V6.5 FINAL ================= */
+/* ================= 🔥 UPGRADE LOGIC ================= */
 
 function getUpgradeCategory(targetPlatform){
     const currentPlanLower = currentPlan? currentPlan.toLowerCase().trim() : "";
     const targetCategory = getSubscriptionCategory(targetPlatform);
 
-    console.log("🔥 Current Plan:", currentPlanLower, "| Target Platform:", targetPlatform, "| Target Category:", targetCategory);
-
-    // Case 1: Koi plan nahi hai
     if(!currentPlanLower || currentPlanLower === 'none') {
         return targetCategory;
     }
 
-    // Case 2: Already All-in-One
     if(currentPlanLower.includes("all-in-one")) {
         return "all-in-one";
     }
 
-    // Case 3: Food plan hai
     if(currentPlanLower.includes("food") &&!currentPlanLower.includes("grocery") &&!currentPlanLower.includes("e-commerce")) {
         if(targetCategory === "quick-commerce-food") return "quick-commerce-food";
         if(targetCategory === "quick-commerce-grocery") return "both";
         if(targetCategory === "e-commerce") return "food-ecommerce";
     }
 
-    // Case 4: Grocery plan hai
     if(currentPlanLower.includes("grocery") &&!currentPlanLower.includes("food") &&!currentPlanLower.includes("e-commerce")) {
         if(targetCategory === "quick-commerce-grocery") return "quick-commerce-grocery";
         if(targetCategory === "quick-commerce-food") return "both";
         if(targetCategory === "e-commerce") return "grocery-ecommerce";
     }
 
-    // Case 5: E-commerce plan hai
     if(currentPlanLower.includes("e-commerce") || currentPlanLower.includes("ecommerce")) {
         if(targetCategory === "e-commerce") return "e-commerce";
         if(targetCategory === "quick-commerce-food") return "food-ecommerce";
         if(targetCategory === "quick-commerce-grocery") return "grocery-ecommerce";
     }
 
-    // Case 6: Both plan hai - koi bhi click = All-in-One
     if(currentPlanLower.includes("both")) {
         return "all-in-one";
     }
 
-    // Case 7: food-ecommerce ya grocery-ecommerce hai
     if(currentPlanLower.includes("food-ecommerce")) {
         if(targetCategory === "quick-commerce-grocery") return "all-in-one";
         return "food-ecommerce";
@@ -410,7 +386,7 @@ function getUpgradeCategory(targetPlatform){
     return targetCategory;
 }
 
-/* ================= 🔥 FILTER BUTTON HANDLERS - GLOBAL ================= */
+/* ================= 🔥 FILTER BUTTON HANDLERS ================= */
 
 function handleMainFilter(plan){
     console.log("🔥 Main button clicked:", plan);
@@ -418,11 +394,10 @@ function handleMainFilter(plan){
     const planLower = currentPlan? currentPlan.toLowerCase() : "";
 
     if(plan === "Quick Commerce"){
-        // 🔥 FIX 3: Plan ke hisaab se sub filter dikhao
         subPlanRow.style.display = "flex";
         renderSubFilters();
 
-        // Auto select first available
+        // Auto select based on plan
         if(planLower.includes("food") &&!planLower.includes("grocery") &&!planLower.includes("e-commerce")) {
             currentFilter = "Food";
         } else if(planLower.includes("grocery") &&!planLower.includes("food") &&!planLower.includes("e-commerce")) {
@@ -443,36 +418,46 @@ function handleMainFilter(plan){
 
 function handleSubFilter(subplan){
     console.log("🔥 Sub button clicked:", subplan);
+
+    // Check if user has access to this subplan
+    const planLower = currentPlan? currentPlan.toLowerCase() : "";
+    const hasAccess =
+        (subplan === "Food" && (planLower.includes("food") || planLower.includes("both") || planLower.includes("all-in-one"))) ||
+        (subplan === "Grocery" && (planLower.includes("grocery") || planLower.includes("both") || planLower.includes("all-in-one"))) ||
+        (subplan === "Both" && (planLower.includes("both") || planLower.includes("all-in-one")));
+
+    if(!hasAccess){
+        // Redirect to upgrade
+        let targetPlatform = subplan === "Food"? "Swiggy" : subplan === "Grocery"? "Zepto" : "Swiggy";
+        let category = getUpgradeCategory(targetPlatform);
+        let targetTab = subplan === "Food"? 'food' : subplan === "Grocery"? 'grocery' : 'all';
+
+        showToast(`Upgrade to access ${subplan} orders`);
+        localStorage.setItem("allowUpgrade", "true");
+        localStorage.setItem("upgradeTarget", targetTab);
+        setTimeout(()=>{
+            window.location.href = `subscription.html?plan=${category}&tab=${targetTab}`;
+        }, 800);
+        return;
+    }
+
     currentFilter = subplan;
     updateFilterUI();
     initDashboard();
 }
 
-/* ================= 🔥 FIX 2: RENDER SUB FILTERS BASED ON PLAN ================= */
+/* ================= 🔥 FIX: SHOW ALL SUB FILTERS ================= */
 
 function renderSubFilters() {
   const subPlanRow = document.getElementById('subPlanFilters');
   if (!subPlanRow) return;
 
-  const plan = currentPlan? currentPlan.toLowerCase() : '';
-
-  const hasFood = plan.includes('food') || plan.includes('both') || plan.includes('all-in-one');
-  const hasGrocery = plan.includes('grocery') || plan.includes('both') || plan.includes('all-in-one');
-  const hasBoth = (hasFood && hasGrocery) || plan.includes('both') || plan.includes('all-in-one');
-
-  let html = '';
-
-  if (hasFood) {
-    html += `<button class="sub-plans filter-btn ${currentFilter === 'Food'? 'active' : ''}" data-subplan="Food">Food</button>`;
-  }
-
-  if (hasGrocery) {
-    html += `<button class="sub-plans filter-btn ${currentFilter === 'Grocery'? 'active' : ''}" data-subplan="Grocery">Grocery</button>`;
-  }
-
-  if (hasBoth) {
-    html += `<button class="sub-plans filter-btn ${currentFilter === 'Both'? 'active' : ''}" data-subplan="Both">Both</button>`;
-  }
+  // Always show all 3 buttons
+  let html = `
+    <button class="sub-plans filter-btn ${currentFilter === 'Food'? 'active' : ''}" data-subplan="Food">Food</button>
+    <button class="sub-plans filter-btn ${currentFilter === 'Grocery'? 'active' : ''}" data-subplan="Grocery">Grocery</button>
+    <button class="sub-plans filter-btn ${currentFilter === 'Both'? 'active' : ''}" data-subplan="Both">Both</button>
+  `;
 
   subPlanRow.innerHTML = html;
 
@@ -493,13 +478,12 @@ function initFilterButtons(){
     const planLower = currentPlan? currentPlan.toLowerCase() : "";
     console.log("🔥 initFilterButtons planLower:", planLower);
 
-    // 🔥 FIX 4: FILTER LOGIC - FOOD-ECOMMERCE SUPPORT
     if(planLower.includes("all-in-one") || planLower.includes("all in one")){
         currentFilter = "All-in-One";
     } else if(planLower.includes("food") && planLower.includes("e-commerce")) {
-        currentFilter = "E-Commerce"; // Food-Ecommerce mein E-Com default
+        currentFilter = "E-Commerce";
     } else if(planLower.includes("grocery") && planLower.includes("e-commerce")) {
-        currentFilter = "E-Commerce"; // Grocery-Ecommerce mein E-Com default
+        currentFilter = "E-Commerce";
     } else if(planLower.includes("e-commerce") || planLower.includes("ecommerce")){
         currentFilter = "E-Commerce";
     } else if(planLower.includes("both")){
@@ -520,13 +504,9 @@ function initFilterButtons(){
         });
     });
 
-    // 🔥 FIX 5: SUB FILTER PLAN KE HISAB SE
-    if(planLower.includes("food") || planLower.includes("grocery") || planLower.includes("both") || planLower.includes("all-in-one")){
-        subPlanRow.style.display = "flex";
-        renderSubFilters();
-    } else {
-        subPlanRow.style.display = "none";
-    }
+    // Always show sub filters for Quick Commerce
+    subPlanRow.style.display = "flex";
+    renderSubFilters();
     updateFilterUI();
 }
 
@@ -547,7 +527,7 @@ function updateFilterUI(){
     });
 }
 
-/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V6.4 ================= */
+/* ================= DASHBOARD ================= */
 
 function initDashboard(){
     const tbody = document.getElementById("ordersTableBody");
@@ -611,7 +591,7 @@ function initDashboard(){
         btn.onclick = () => {
             if(planLocked){
                 let category = getUpgradeCategory(o.platform);
-                console.log("🔥 Platform:", o.platform, "| Final Category:", category, "| currentFilter:", currentFilter, "| currentPlan:", currentPlan);
+                console.log("🔥 Platform:", o.platform, "| Final Category:", category);
 
                 let targetTab = 'ecom';
                 if(['Swiggy','Zomato'].includes(o.platform)) targetTab = 'food';
