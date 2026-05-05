@@ -24,9 +24,9 @@ function logout(){
     window.location.href="login.html";
 }
 
-// 🔥 FIX: PLAN MAPPING - EXACT MATCH
+// 🔥 FIX: PLAN MAPPING - NO FALLBACK
 function getPlanInfo(planName) {
-    if(!planName) return null;
+    if(!planName || planName === 'none' || planName === '') return null;
     const p = planName.toLowerCase().trim();
 
     // Exact match pehle check karo
@@ -38,7 +38,8 @@ function getPlanInfo(planName) {
     if(p.includes('food') && p.includes('e-commerce')) return PLAN_DATA['food-ecommerce'];
     if(p.includes('grocery') && p.includes('e-commerce')) return PLAN_DATA['grocery-ecommerce'];
     
-    return PLAN_DATA['e-commerce']; // fallback
+    // 🔥 FALLBACK HATA DIYA - NULL RETURN KARO
+    return null;
 }
 
 // Plan Data
@@ -152,30 +153,62 @@ document.addEventListener("DOMContentLoaded", async () => {
         const data = await res.json();
         const user = data.user || data;
 
+        console.log("🔥 FULL USER DATA:", user);
         console.log("🔥 User Plan from API:", user.plan);
 
-        // 🔥 FIX: Use proper mapping
-        const planInfo = getPlanInfo(user.plan);
-        
-        if(!planInfo) {
+        // 🔥 FIX 1: Agar plan hi nahi hai
+        if(!user.plan || user.plan === 'none' || user.plan === '') {
             document.getElementById('planName').innerText = 'No Active Plan';
+            document.getElementById('planStatus').innerText = 'Please purchase a plan';
+            document.getElementById('planStatus').style.color = '#ff3d00';
+            document.getElementById('planPrice').innerText = '₹0';
+            document.getElementById('planValidity').innerText = '0 Days';
+            document.getElementById('planStartDate').innerText = '--';
+            document.getElementById('planExpiryDate').innerText = '--';
+            document.getElementById('featuresList').innerHTML = `
+                <div class="feature-item">
+                    <div class="feature-icon" style="background:#ffebee;color:#ff3d00;">!</div>
+                    <span>No active subscription found. Click Upgrade to buy a plan.</span>
+                </div>
+            `;
+            const userPhoto = document.getElementById("userPhoto");
+            if(userPhoto && user.photo) userPhoto.src = user.photo;
             return;
         }
 
-        // Update UI
+        // 🔥 FIX 2: Plan mila lekin map nahi hua
+        const planInfo = getPlanInfo(user.plan);
+        
+        if(!planInfo) {
+            document.getElementById('planName').innerText = `Unknown Plan: ${user.plan}`;
+            document.getElementById('planStatus').innerText = 'Contact support - Invalid plan';
+            document.getElementById('planStatus').style.color = '#ff3d00';
+            document.getElementById('planPrice').innerText = '₹?';
+            document.getElementById('planValidity').innerText = '? Days';
+            document.getElementById('featuresList').innerHTML = `
+                <div class="feature-item">
+                    <div class="feature-icon" style="background:#ffebee;color:#ff3d00;">!</div>
+                    <span>Plan "${user.plan}" not recognized. Please contact support.</span>
+                </div>
+            `;
+            const userPhoto = document.getElementById("userPhoto");
+            if(userPhoto && user.photo) userPhoto.src = user.photo;
+            return;
+        }
+
+        // Update UI - Sahi plan mila
         document.getElementById('planName').innerText = planInfo.name;
         document.getElementById('planPrice').innerText = planInfo.price;
         document.getElementById('planValidity').innerText = planInfo.validity;
 
-        // Dates - agar backend se aaye to use karo warna mock
-        const startDate = user.planStartDate ? new Date(user.planStartDate) : new Date();
-        const endDate = user.planExpiryDate ? new Date(user.planExpiryDate) : new Date(Date.now() + 30*24*60*60*1000);
+        const startDate = user.planStartDate? new Date(user.planStartDate) : new Date();
+        const endDate = user.planExpiryDate? new Date(user.planExpiryDate) : new Date(Date.now() + 30*24*60*60*1000);
 
         document.getElementById('planStartDate').innerText = startDate.toLocaleDateString('en-IN');
         document.getElementById('planExpiryDate').innerText = endDate.toLocaleDateString('en-IN');
         document.getElementById('planStatus').innerText = 'Active';
+        document.getElementById('planStatus').style.color = '#00a65a';
 
-        // Features
         const featuresHTML = planInfo.features.map(f => `
             <div class="feature-item">
                 <div class="feature-icon">✓</div>
@@ -184,7 +217,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         `).join('');
         document.getElementById('featuresList').innerHTML = featuresHTML;
 
-        // User photo
         const userPhoto = document.getElementById("userPhoto");
         if(userPhoto && user.photo) userPhoto.src = user.photo;
 
@@ -192,5 +224,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         console.error(err);
         document.getElementById('planName').innerText = 'Error loading plan';
         document.getElementById('planStatus').innerText = 'Please try again';
+        document.getElementById('planStatus').style.color = '#ff3d00';
     }
 });
