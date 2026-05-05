@@ -24,139 +24,161 @@ function logout(){
     window.location.href="login.html";
 }
 
-// 🔥 PLAN MAPPING - SAB DURATION HANDLE KARO
+// 🔥 PLAN MAPPING - SAHI PRICE KE SAATH
 function getPlanInfo(planName) {
     if(!planName || planName === 'none' || planName === '') return null;
 
-    let p = planName.toLowerCase().trim();
+    let originalPlanName = planName.trim();
+    let p = originalPlanName.toLowerCase();
+
+    // 🔥 Duration + base plan nikal lo
+    let duration = 1; // months
     let validityDays = 30;
 
-    // 🔥 FIX: Regex se koi bhi month/year nikal lo
     const monthMatch = p.match(/(\d+)\s*month/i);
     const yearMatch = p.match(/(\d+)\s*year/i);
 
     if(monthMatch) {
-        validityDays = parseInt(monthMatch[1]) * 30;
-        p = p.replace(/\d+\s*month/i, '').trim();
+        duration = parseInt(monthMatch[1]);
+        validityDays = duration * 30;
+        p = p.replace(/\d+\s*months?/i, '').trim();
     } else if(yearMatch) {
-        validityDays = parseInt(yearMatch[1]) * 365;
-        p = p.replace(/\d+\s*year/i, '').trim();
+        duration = parseInt(yearMatch[1]) * 12;
+        validityDays = duration * 30;
+        p = p.replace(/\d+\s*years?/i, '').trim();
     }
 
-    if(p === 'all-in-one' || p === 'all in one') return {...PLAN_DATA['all-in-one'], validityDays};
-    if(p === 'e-commerce' || p === 'ecommerce') return {...PLAN_DATA['e-commerce'], validityDays};
-    if(p === 'food') return {...PLAN_DATA['quick-commerce-food'], validityDays};
-    if(p === 'grocery') return {...PLAN_DATA['quick-commerce-grocery'], validityDays};
-    if(p === 'both') return {...PLAN_DATA['both'], validityDays};
-    if(p.includes('food') && p.includes('e-commerce')) return {...PLAN_DATA['food-ecommerce'], validityDays};
-    if(p.includes('grocery') && p.includes('e-commerce')) return {...PLAN_DATA['grocery-ecommerce'], validityDays};
+    // Base plan identify karo
+    let basePlanKey = null;
+    if(p === 'all-in-one' || p === 'all in one') basePlanKey = 'all-in-one';
+    else if(p === 'e-commerce' || p === 'ecommerce') basePlanKey = 'e-commerce';
+    else if(p === 'food') basePlanKey = 'quick-commerce-food';
+    else if(p === 'grocery') basePlanKey = 'quick-commerce-grocery';
+    else if(p === 'both') basePlanKey = 'both';
 
-    return null;
+    if(!basePlanKey ||!PLAN_PRICES[basePlanKey]) return null;
+
+    // 🔥 Sahi price nikalo
+    const planPrices = PLAN_PRICES[basePlanKey];
+    const price = planPrices[duration + 'm'] || planPrices['1m']; // fallback 1 month
+
+    const planDetails = PLAN_DATA[basePlanKey];
+
+    return {
+       ...planDetails,
+        validityDays,
+        price: `₹${price}`,
+        duration: duration
+    };
 }
 
 // 🔥 User ke plans nikalne ke liye
 function getUserPlans(user) {
-    // Case 1: Backend sahi array bhej raha hai
     if(user.plans && Array.isArray(user.plans) && user.plans.length > 0) {
         return user.plans;
     }
-
-    // Case 2: Comma separated string
     if(user.plan && user.plan.includes(',')) {
         return user.plan.split(',').map(p => p.trim());
     }
-
-    // Case 3: Both ko Food + Grocery mein split karo
     if(user.plan) {
         const p = user.plan.toLowerCase().trim();
+        // Both ko Food + Grocery mein split karo
         if(p === 'both' || p.startsWith('both ')) {
             const duration = user.plan.match(/\d+\s*month|\d+\s*year/i)?.[0] || '3 Month';
             return [`Food ${duration}`, `Grocery ${duration}`];
         }
         return [user.plan];
     }
-
     return [];
 }
 
-// Plan Data
+// 🔥 SAHI PRICES - TERE SCREENSHOT SE
+const PLAN_PRICES = {
+    'e-commerce': {
+        '1m': 199,
+        '3m': 499,
+        '12m': 1199
+    },
+    'quick-commerce-food': {
+        '1m': 149,
+        '3m': 399,
+        '12m': 999
+    },
+    'quick-commerce-grocery': {
+        '1m': 149,
+        '3m': 399,
+        '12m': 999
+    },
+    'both': {
+        '1m': 249,
+        '3m': 599,
+        '12m': 1599
+    },
+    'all-in-one': {
+        '1m': 299,
+        '3m': 799,
+        '12m': 1999
+    }
+};
+
+// Plan Data - Features
 const PLAN_DATA = {
     'e-commerce': {
         name: 'E-Commerce Plan',
-        price: '₹999',
-        validity: '30 Days',
         features: [
-            'Amazon, Flipkart, Meesho, Myntra orders',
-            'Up to 50 orders/day',
-            'Priority support',
-            'Real-time tracking'
+            'Amazon Orders',
+            'Flipkart Orders',
+            'Meesho Orders',
+            'Myntra Orders',
+            'Unlimited Deliveries',
+            'Profitable Order Highlighted'
         ]
     },
     'quick-commerce-food': {
         name: 'Food Delivery Plan',
-        price: '₹799',
-        validity: '30 Days',
         features: [
-            'Swiggy, Zomato orders',
-            'Up to 40 orders/day',
-            'Quick delivery slots',
-            'High profit orders'
+            'Swiggy Orders',
+            'Zomato Orders',
+            'Unlimited Deliveries',
+            'Profitable Order Highlighted'
         ]
     },
     'quick-commerce-grocery': {
         name: 'Grocery Delivery Plan',
-        price: '₹799',
-        validity: '30 Days',
         features: [
-            'Zepto, Instamart, Blinkit orders',
-            'Up to 40 orders/day',
-            'Fast grocery delivery',
-            'Peak hour bonus'
+            'Zepto Orders',
+            'Instamart Orders',
+            'Blinkit Orders',
+            'Unlimited Deliveries',
+            'Profitable Order Highlighted'
         ]
     },
     'both': {
         name: 'Food + Grocery Plan',
-        price: '₹1299',
-        validity: '30 Days',
         features: [
-            'Swiggy, Zomato, Zepto, Instamart, Blinkit',
-            'Up to 60 orders/day',
-            'All quick commerce platforms',
-            'Priority in high demand areas'
-        ]
-    },
-    'food-ecommerce': {
-        name: 'Food → E-commerce Plan',
-        price: '₹1499',
-        validity: '30 Days',
-        features: [
-            'Swiggy, Zomato + Amazon, Flipkart, Meesho, Myntra',
-            'Up to 70 orders/day',
-            'Best of both worlds',
-            'Maximum earnings potential'
-        ]
-    },
-    'grocery-ecommerce': {
-        name: 'Grocery → E-commerce Plan',
-        price: '₹1499',
-        validity: '30 Days',
-        features: [
-            'Zepto, Instamart, Blinkit + Amazon, Flipkart, Meesho',
-            'Up to 70 orders/day',
-            'Flexible delivery options',
-            'Premium support'
+            'Swiggy Orders',
+            'Zomato Orders',
+            'Zepto Orders',
+            'Instamart Orders',
+            'Blinkit Orders',
+            'Unlimited Deliveries',
+            'Profitable Order Highlighted'
         ]
     },
     'all-in-one': {
         name: 'All-in-One Plan',
-        price: '₹1999',
-        validity: '30 Days',
         features: [
-            'All platforms: Amazon, Flipkart, Swiggy, Zomato, Zepto & more',
-            'Unlimited orders',
-            'Highest priority in allocation',
-            'Dedicated account manager',
-            '24/7 premium support'
+            'Amazon Orders',
+            'Flipkart Orders',
+            'Meesho Orders',
+            'Myntra Orders',
+            'Swiggy Orders',
+            'Zomato Orders',
+            'Zepto Orders',
+            'Instamart Orders',
+            'Blinkit Orders',
+            'Unlimited Deliveries',
+            'Profitable Order Highlighted'
         ]
     }
 };
