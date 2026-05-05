@@ -24,23 +24,23 @@ function logout(){
     window.location.href="login.html";
 }
 
-// 🔥 PLAN MAPPING - DURATION HANDLE
+// 🔥 PLAN MAPPING - SAB DURATION HANDLE KARO
 function getPlanInfo(planName) {
     if(!planName || planName === 'none' || planName === '') return null;
 
     let p = planName.toLowerCase().trim();
     let validityDays = 30;
 
-    // Duration extract karo
-    if(p.includes('3 month') || p.includes('3month')) {
-        validityDays = 90;
-        p = p.replace('3 month', '').replace('3month', '').trim();
-    } else if(p.includes('6 month') || p.includes('6month')) {
-        validityDays = 180;
-        p = p.replace('6 month', '').replace('6month', '').trim();
-    } else if(p.includes('1 year') || p.includes('12 month') || p.includes('12month')) {
-        validityDays = 365;
-        p = p.replace('1 year', '').replace('12 month', '').replace('12month', '').trim();
+    // 🔥 FIX: Regex se koi bhi month/year nikal lo
+    const monthMatch = p.match(/(\d+)\s*month/i);
+    const yearMatch = p.match(/(\d+)\s*year/i);
+
+    if(monthMatch) {
+        validityDays = parseInt(monthMatch[1]) * 30;
+        p = p.replace(/\d+\s*month/i, '').trim();
+    } else if(yearMatch) {
+        validityDays = parseInt(yearMatch[1]) * 365;
+        p = p.replace(/\d+\s*year/i, '').trim();
     }
 
     if(p === 'all-in-one' || p === 'all in one') return {...PLAN_DATA['all-in-one'], validityDays};
@@ -54,7 +54,7 @@ function getPlanInfo(planName) {
     return null;
 }
 
-// 🔥 NAYA FUNCTION: User ke plans nikalne ke liye
+// 🔥 User ke plans nikalne ke liye
 function getUserPlans(user) {
     // Case 1: Backend sahi array bhej raha hai
     if(user.plans && Array.isArray(user.plans) && user.plans.length > 0) {
@@ -66,13 +66,12 @@ function getUserPlans(user) {
         return user.plan.split(',').map(p => p.trim());
     }
 
-    // Case 3: Both ko Food + Grocery mein split karo - JUGAAD
+    // Case 3: Both ko Food + Grocery mein split karo
     if(user.plan) {
         const p = user.plan.toLowerCase().trim();
         if(p === 'both' || p.startsWith('both ')) {
-            // Duration nikal lo
             const duration = user.plan.match(/\d+\s*month|\d+\s*year/i)?.[0] || '3 Month';
-            return [`Food ${duration}`, `Grocery ${duration}`]; // 2 alag plan return karo
+            return [`Food ${duration}`, `Grocery ${duration}`];
         }
         return [user.plan];
     }
@@ -196,7 +195,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         const plansContainer = document.getElementById('plansContainer');
         plansContainer.innerHTML = '';
 
-        // 🔥 getUserPlans() use karo - Both ko split karega
         const userPlans = getUserPlans(user);
 
         if(userPlans.length === 0) {
@@ -209,7 +207,6 @@ document.addEventListener("DOMContentLoaded", async () => {
             return;
         }
 
-        // Har plan ka card banao
         userPlans.forEach((planName, index) => {
             const planInfo = getPlanInfo(planName);
 
