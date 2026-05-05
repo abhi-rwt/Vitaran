@@ -1,16 +1,20 @@
 /************************************************
- * Vitaran - SUBSCRIPTION PAGE LOGIC V6.9
- * FINAL FIX: Force E-Commerce default + strict upgradeTarget check
+ * Vitaran - SUBSCRIPTION PAGE LOGIC V7.1
+ * NUCLEAR FIX: Clear stale data + Force E-Commerce
  ************************************************/
 
-// ================= SUBSCRIPTION PAGE GUARD =================
 document.addEventListener("DOMContentLoaded", async () => {
   const token = localStorage.getItem("token");
   const allowUpgrade = localStorage.getItem("allowUpgrade");
-  const upgradeTarget = localStorage.getItem("upgradeTarget");
+  
+  // 🔥 NUCLEAR FIX 1: Agar upgrade nahi hai to sab localStorage clear karo
+  if (allowUpgrade !== 'true') {
+    localStorage.removeItem("upgradeTarget");
+    localStorage.removeItem("allowUpgrade");
+  }
 
-  // Agar user logged in hai AUR upgrade se nahi aaya to dashboard bhejo
-  if (token && !allowUpgrade) {
+  // Logged in user with plan ko dashboard bhejo
+  if (token && allowUpgrade !== 'true') {
     try {
       const res = await fetch("/api/auth/me", {
         method: "POST",
@@ -30,34 +34,25 @@ document.addEventListener("DOMContentLoaded", async () => {
   
   document.body.style.display = "block";
   
-  // 🔥 FIX: URL se tab param read karo - upgradeTarget sirf upgrade pe use karo
   const urlParams = new URLSearchParams(window.location.search);
-  const tabParam = urlParams.get('tab') || (allowUpgrade === 'true' ? upgradeTarget : null);
-  const planParam = urlParams.get('plan');
+  const tabParam = urlParams.get('tab');
   
-  console.log("🔥 Opening tab:", tabParam, "| Plan:", planParam, "| allowUpgrade:", allowUpgrade);
+  console.log("🔥 FINAL CHECK | Tab:", tabParam, "| Upgrade:", allowUpgrade);
   
-  // Tab ke hisaab se view set karo
-  if(tabParam === 'food') {
+  // 🔥 NUCLEAR FIX 2: Sirf upgrade flow mein Quick Commerce kholo
+  if(allowUpgrade === 'true' && tabParam === 'food') {
     showQuick();
     showFood();
-  } else if(tabParam === 'grocery') {
+  } else if(allowUpgrade === 'true' && tabParam === 'grocery') {
     showQuick();
     showGrocery();
-  } else if(tabParam === 'ecom') {
-    showEcom();
-  } else if(tabParam === 'all') {
+  } else if(allowUpgrade === 'true' && tabParam === 'all') {
     showAll();
-  } else if(planParam === 'both') {
-    showQuick();
-    showBoth();
   } else {
-    // 🔥 DEFAULT: Hamesha E-Commerce new user ke liye
+    // 🔥 HARD DEFAULT: Har halat mein E-Commerce
     showEcom();
   }
 });
-
-// ================= MAIN PLAN SWITCHING =================
 
 function showEcom() {
   document.getElementById('ecomPlans').style.display = 'block';
@@ -113,19 +108,15 @@ function setQuick(i) {
   });
 }
 
-// ================= RAZORPAY + UPGRADE LOGIC =================
-
 async function buyPlan(plan, amount){
   try{
     const token = localStorage.getItem("token");
-
     if(!token){
       alert("Please login first.");
       window.location.href = "login.html";
       return;
     }
 
-    // STEP 1: Create order
     const orderRes = await fetch("/api/payment/create-order",{
       method:"POST",
       headers:{ "Content-Type":"application/json" },
@@ -138,13 +129,11 @@ async function buyPlan(plan, amount){
     }
 
     const orderData = await orderRes.json();
-
     if(orderData.status !== "ok"){
       alert("Order creation failed: " + orderData.message);
       return;
     }
 
-    // STEP 2: Razorpay
     var options = {
       key: orderData.key,
       amount: amount * 100,
@@ -156,21 +145,15 @@ async function buyPlan(plan, amount){
 
       handler: async function () {
         const isUpgrade = localStorage.getItem("allowUpgrade");
-        console.log("🔥 Payment Success | isUpgrade:", isUpgrade);
-        
         const endpoint = isUpgrade ? "/api/subscription/upgrade" : "/api/subscription/save";
         
         const saveRes = await fetch(endpoint, {
           method:"POST",
           headers:{ "Content-Type":"application/json" },
-          body: JSON.stringify({
-            token: token,
-            plan: plan
-          })
+          body: JSON.stringify({ token: token, plan: plan })
         });
 
         const saveData = await saveRes.json();
-
         if(saveData.success){
           localStorage.removeItem("allowUpgrade");
           localStorage.removeItem("upgradeTarget");
@@ -179,7 +162,6 @@ async function buyPlan(plan, amount){
           alert("Plan save failed: " + saveData.error);
         }
       },
-
       theme: { color:"#0093FF" }
     };
 
