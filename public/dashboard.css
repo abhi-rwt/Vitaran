@@ -175,8 +175,14 @@ border-radius:8px;
 font-size:12px;
 }
 
+.btn.accept:hover{
+background:#0051e6;
+transform:translateY(-1px);
+}
+
+/* 🔥 UPGRADE AB ACCEPT JAISE HI DIKHEGA */
 .btn.upgrade{
-background:#ff6b00;
+background:#0a58ff;
 color:#fff;
 padding:6px 12px;
 border-radius:8px;
@@ -185,7 +191,7 @@ font-weight:600;
 }
 
 .btn.upgrade:hover{
-background:#ff5500;
+background:#0051e6;
 transform:translateY(-1px);
 }
 
@@ -423,6 +429,7 @@ text-align:center;
 vertical-align:middle;
 }
 
+/* 🔥 FIX 3: LOGO ALIGNMENT */
 .table td:first-child{
 text-align:left;
 display:flex;
@@ -431,10 +438,12 @@ justify-content:flex-start;
 gap:8px;
 }
 
-.table img{
-width:20px;
-height:20px;
+.table td:first-child img{
+width:24px;
+height:24px;
 border-radius:4px;
+object-fit:contain;
+flex-shrink:0;
 }
 
 .table tbody tr:hover{
