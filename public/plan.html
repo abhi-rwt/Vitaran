@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Plan - Vitaran</title>
     <link rel="stylesheet" href="dashboard.css?v=9">
-    <link rel="stylesheet" href="plan.css?v=1">
-    <script src="plan.js?v=1" defer></script>
+    <link rel="stylesheet" href="plan.css?v=2">
+    <script src="plan.js?v=2" defer></script>
 </head>
 <body>
 
@@ -35,41 +35,15 @@
     <a href="dashboard.html" class="back-btn">← Back to Dashboard</a>
 
     <div class="plan-header">
-        <h1>My Subscription Plan</h1>
-        <p>Manage your active plan and upgrade anytime</p>
+        <h1>My Subscription Plans</h1>
+        <p>Manage your active plans and upgrade anytime</p>
     </div>
 
-    <div class="current-plan-card" id="currentPlanCard">
-        <h2 id="planName">Loading...</h2>
-        <p id="planStatus">Fetching your plan details</p>
-
-        <div class="plan-details">
-            <div class="plan-detail">
-                <span>Plan Price</span>
-                <strong id="planPrice">₹0</strong>
-            </div>
-            <div class="plan-detail">
-                <span>Validity</span>
-                <strong id="planValidity">0 Days</strong>
-            </div>
-            <div class="plan-detail">
-                <span>Started On</span>
-                <strong id="planStartDate">--</strong>
-            </div>
-            <div class="plan-detail">
-                <span>Expires On</span>
-                <strong id="planExpiryDate">--</strong>
-            </div>
-        </div>
-    </div>
-
-    <div class="features-list">
-        <h3>Plan Features</h3>
-        <div id="featuresList">
-            <div class="feature-item">
-                <div class="feature-icon">✓</div>
-                <span>Loading features...</span>
-            </div>
+    <!-- 🔥 MULTIPLE PLAN CARDS YAHAN AAYENGE -->
+    <div id="plansContainer">
+        <div class="current-plan-card">
+            <h2>Loading...</h2>
+            <p>Fetching your plan details</p>
         </div>
     </div>
 

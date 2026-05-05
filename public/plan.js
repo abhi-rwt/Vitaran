@@ -24,26 +24,25 @@ function logout(){
     window.location.href="login.html";
 }
 
-// 🔥 FIX: PLAN MAPPING - DURATION HANDLE KARO
+// 🔥 PLAN MAPPING - DURATION HANDLE
 function getPlanInfo(planName) {
     if(!planName || planName === 'none' || planName === '') return null;
     
     let p = planName.toLowerCase().trim();
-    let validityDays = 30; // default
+    let validityDays = 30;
 
-    // Duration extract karo: "Both 3 Month" → "both" + 90 days
+    // Duration extract karo
     if(p.includes('3 month') || p.includes('3month')) {
         validityDays = 90;
         p = p.replace('3 month', '').replace('3month', '').trim();
     } else if(p.includes('6 month') || p.includes('6month')) {
         validityDays = 180;
         p = p.replace('6 month', '').replace('6month', '').trim();
-    } else if(p.includes('1 year') || p.includes('12 month')) {
+    } else if(p.includes('1 year') || p.includes('12 month') || p.includes('12month')) {
         validityDays = 365;
         p = p.replace('1 year', '').replace('12 month', '').replace('12month', '').trim();
     }
 
-    // Exact match pehle check karo
     if(p === 'all-in-one' || p === 'all in one') return {...PLAN_DATA['all-in-one'], validityDays};
     if(p === 'e-commerce' || p === 'ecommerce') return {...PLAN_DATA['e-commerce'], validityDays};
     if(p === 'food') return {...PLAN_DATA['quick-commerce-food'], validityDays};
@@ -167,77 +166,98 @@ document.addEventListener("DOMContentLoaded", async () => {
         const user = data.user || data;
 
         console.log("🔥 FULL USER DATA:", user);
-        console.log("🔥 User Plan from API:", user.plan);
 
-        if(!user.plan || user.plan === 'none' || user.plan === '') {
-            document.getElementById('planName').innerText = 'No Active Plan';
-            document.getElementById('planStatus').innerText = 'Please purchase a plan';
-            document.getElementById('planStatus').style.color = '#ff3d00';
-            document.getElementById('planPrice').innerText = '₹0';
-            document.getElementById('planValidity').innerText = '0 Days';
-            document.getElementById('planStartDate').innerText = '--';
-            document.getElementById('planExpiryDate').innerText = '--';
-            document.getElementById('featuresList').innerHTML = `
-                <div class="feature-item">
-                    <div class="feature-icon" style="background:#ffebee;color:#ff3d00;">!</div>
-                    <span>No active subscription found. Click Upgrade to buy a plan.</span>
+        const plansContainer = document.getElementById('plansContainer');
+        plansContainer.innerHTML = '';
+
+        // 🔥 MULTIPLE PLAN SUPPORT
+        let userPlans = [];
+        if(user.plans && Array.isArray(user.plans) && user.plans.length > 0) {
+            userPlans = user.plans;
+        } 
+        else if(user.plan && user.plan.includes(',')) {
+            userPlans = user.plan.split(',').map(p => p.trim());
+        }
+        else if(user.plan && user.plan !== 'none') {
+            userPlans = [user.plan];
+        }
+
+        if(userPlans.length === 0) {
+            plansContainer.innerHTML = `
+                <div class="current-plan-card">
+                    <h2>No Active Plan</h2>
+                    <p class="plan-status error">Please purchase a plan</p>
                 </div>
             `;
-            const userPhoto = document.getElementById("userPhoto");
-            if(userPhoto && user.photo) userPhoto.src = user.photo;
             return;
         }
 
-        const planInfo = getPlanInfo(user.plan);
-        
-        if(!planInfo) {
-            document.getElementById('planName').innerText = `Unknown Plan: ${user.plan}`;
-            document.getElementById('planStatus').innerText = 'Contact support - Invalid plan';
-            document.getElementById('planStatus').style.color = '#ff3d00';
-            document.getElementById('planPrice').innerText = '₹?';
-            document.getElementById('planValidity').innerText = '? Days';
-            document.getElementById('featuresList').innerHTML = `
-                <div class="feature-item">
-                    <div class="feature-icon" style="background:#ffebee;color:#ff3d00;">!</div>
-                    <span>Plan "${user.plan}" not recognized. Please contact support.</span>
+        // Har plan ka card banao
+        userPlans.forEach((planName, index) => {
+            const planInfo = getPlanInfo(planName);
+            
+            if(!planInfo) {
+                plansContainer.innerHTML += `
+                    <div class="current-plan-card">
+                        <h2 style="color:#ff3d00;">Unknown Plan: ${planName}</h2>
+                        <p class="plan-status error">Contact support - Invalid plan</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const validityDays = planInfo.validityDays || 30;
+            const startDate = user.planStartDates?.[index] ? new Date(user.planStartDates[index]) : new Date();
+            const endDate = user.planExpiryDates?.[index] ? new Date(user.planExpiryDates[index]) : new Date(Date.now() + validityDays*24*60*60*1000);
+
+            const planCard = `
+                <div class="current-plan-card">
+                    <h2>${planInfo.name}</h2>
+                    <p class="plan-status">Active</p>
+
+                    <div class="plan-details">
+                        <div class="plan-detail">
+                            <span>Plan Price</span>
+                            <strong>${planInfo.price}</strong>
+                        </div>
+                        <div class="plan-detail">
+                            <span>Validity</span>
+                            <strong>${validityDays} Days</strong>
+                        </div>
+                        <div class="plan-detail">
+                            <span>Started On</span>
+                            <strong>${startDate.toLocaleDateString('en-IN')}</strong>
+                        </div>
+                        <div class="plan-detail">
+                            <span>Expires On</span>
+                            <strong>${endDate.toLocaleDateString('en-IN')}</strong>
+                        </div>
+                    </div>
+
+                    <div class="features-list">
+                        <h3>Plan Features</h3>
+                        ${planInfo.features.map(f => `
+                            <div class="feature-item">
+                                <div class="feature-icon">✓</div>
+                                <span>${f}</span>
+                            </div>
+                        `).join('')}
+                    </div>
                 </div>
             `;
-            const userPhoto = document.getElementById("userPhoto");
-            if(userPhoto && user.photo) userPhoto.src = user.photo;
-            return;
-        }
-
-        // Update UI
-        document.getElementById('planName').innerText = planInfo.name;
-        document.getElementById('planPrice').innerText = planInfo.price;
-        
-        // 🔥 Validity days from plan name
-        const validityDays = planInfo.validityDays || 30;
-        document.getElementById('planValidity').innerText = validityDays + ' Days';
-
-        const startDate = user.planStartDate? new Date(user.planStartDate) : new Date();
-        const endDate = user.planExpiryDate? new Date(user.planExpiryDate) : new Date(Date.now() + validityDays*24*60*60*1000);
-
-        document.getElementById('planStartDate').innerText = startDate.toLocaleDateString('en-IN');
-        document.getElementById('planExpiryDate').innerText = endDate.toLocaleDateString('en-IN');
-        document.getElementById('planStatus').innerText = 'Active';
-        document.getElementById('planStatus').style.color = '#00a65a';
-
-        const featuresHTML = planInfo.features.map(f => `
-            <div class="feature-item">
-                <div class="feature-icon">✓</div>
-                <span>${f}</span>
-            </div>
-        `).join('');
-        document.getElementById('featuresList').innerHTML = featuresHTML;
+            plansContainer.innerHTML += planCard;
+        });
 
         const userPhoto = document.getElementById("userPhoto");
         if(userPhoto && user.photo) userPhoto.src = user.photo;
 
     } catch (err) {
         console.error(err);
-        document.getElementById('planName').innerText = 'Error loading plan';
-        document.getElementById('planStatus').innerText = 'Please try again';
-        document.getElementById('planStatus').style.color = '#ff3d00';
+        document.getElementById('plansContainer').innerHTML = `
+            <div class="current-plan-card">
+                <h2>Error loading plans</h2>
+                <p class="plan-status error">Please try again</p>
+            </div>
+        `;
     }
 });
