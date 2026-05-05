@@ -1,9 +1,9 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.5
- * FIX: Quick Commerce sub-tabs Food/Grocery/Both restore
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.6
+ * FIX: Always show Food/Grocery/Both under Quick Commerce
  ************************************************/
 
-console.log("🔥🔥🔥 JS FILE V6.5 LOADED 🔥🔥🔥");
+console.log("🔥🔥🔥 JS FILE V6.6 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -100,7 +100,7 @@ function updateStatsUI(){
 
 // 🔥 MAIN INIT - FIXED WITH DEBUG
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("🔥 Dashboard JS V6.5 DOM Loaded");
+    console.log("🔥 Dashboard JS V6.6 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -411,28 +411,16 @@ function getUpgradeCategory(targetPlatform){
     return targetCategory;
 }
 
-/* ================= 🔥 FILTER BUTTON HANDLERS - GLOBAL FIXED ================= */
+/* ================= 🔥 FILTER BUTTON HANDLERS - V6.6 FINAL ================= */
 
 function handleMainFilter(plan){
     console.log("🔥 Main button clicked:", plan);
     const subPlanRow = document.getElementById('subPlanFilters');
-    const planLower = currentPlan? currentPlan.toLowerCase() : "";
 
     if(plan === "Quick Commerce"){
-        // 🔥 FIX: Plan ke hisaab se sub filter dikhao
         subPlanRow.style.display = "flex";
         renderSubFilters();
-
-        // Auto select first available
-        if(planLower.includes("food") &&!planLower.includes("grocery") &&!planLower.includes("e-commerce")) {
-            currentFilter = "Food";
-        } else if(planLower.includes("grocery") &&!planLower.includes("food") &&!planLower.includes("e-commerce")) {
-            currentFilter = "Grocery";
-        } else if(planLower.includes("both") || planLower.includes("all-in-one")) {
-            currentFilter = "Food"; // Default Food pe
-        } else {
-            currentFilter = "Food";
-        }
+        currentFilter = "Food"; // Default Food
     } else {
         subPlanRow.style.display = "none";
         currentFilter = plan;
@@ -449,31 +437,18 @@ function handleSubFilter(subplan){
     initDashboard();
 }
 
-/* ================= 🔥 FIX 2: RENDER SUB FILTERS BASED ON PLAN ================= */
+/* ================= 🔥 FIX: ALWAYS SHOW ALL 3 SUB-TABS ================= */
 
 function renderSubFilters() {
   const subPlanRow = document.getElementById('subPlanFilters');
   if (!subPlanRow) return;
 
-  const plan = currentPlan? currentPlan.toLowerCase() : '';
-
-  const hasFood = plan.includes('food') || plan.includes('both') || plan.includes('all-in-one');
-  const hasGrocery = plan.includes('grocery') || plan.includes('both') || plan.includes('all-in-one');
-  const hasBoth = (hasFood && hasGrocery) || plan.includes('both') || plan.includes('all-in-one');
-
-  let html = '';
-
-  if (hasFood) {
-    html += `<button class="filter-btn ${currentFilter === 'Food'? 'active' : ''}" data-subplan="Food" onclick="handleSubFilter('Food')">Food</button>`;
-  }
-
-  if (hasGrocery) {
-    html += `<button class="filter-btn ${currentFilter === 'Grocery'? 'active' : ''}" data-subplan="Grocery" onclick="handleSubFilter('Grocery')">Grocery</button>`;
-  }
-
-  if (hasBoth) {
-    html += `<button class="filter-btn ${currentFilter === 'Both'? 'active' : ''}" data-subplan="Both" onclick="handleSubFilter('Both')">Both</button>`;
-  }
+  // 🔥 HAMESHA 3 BUTTONS DIKHAO - PLAN CHECK MAT KARO
+  let html = `
+    <button class="filter-btn ${currentFilter === 'Food'? 'active' : ''}" data-subplan="Food" onclick="handleSubFilter('Food')">Food</button>
+    <button class="filter-btn ${currentFilter === 'Grocery'? 'active' : ''}" data-subplan="Grocery" onclick="handleSubFilter('Grocery')">Grocery</button>
+    <button class="filter-btn ${currentFilter === 'Both'? 'active' : ''}" data-subplan="Both" onclick="handleSubFilter('Both')">Both</button>
+  `;
 
   subPlanRow.innerHTML = html;
 }
@@ -487,13 +462,13 @@ function initFilterButtons(){
     const planLower = currentPlan? currentPlan.toLowerCase() : "";
     console.log("🔥 initFilterButtons planLower:", planLower);
 
-    // 🔥 FIX 4: FILTER LOGIC - FOOD-ECOMMERCE SUPPORT
+    // 🔥 FIX 4: FILTER LOGIC - DEFAULT SELECTION
     if(planLower.includes("all-in-one") || planLower.includes("all in one")){
         currentFilter = "All-in-One";
     } else if(planLower.includes("food") && planLower.includes("e-commerce")) {
-        currentFilter = "E-Commerce"; // Food-Ecommerce mein E-Com default
+        currentFilter = "E-Commerce";
     } else if(planLower.includes("grocery") && planLower.includes("e-commerce")) {
-        currentFilter = "E-Commerce"; // Grocery-Ecommerce mein E-Com default
+        currentFilter = "E-Commerce";
     } else if(planLower.includes("e-commerce") || planLower.includes("ecommerce")){
         currentFilter = "E-Commerce";
     } else if(planLower.includes("both")){
@@ -514,18 +489,16 @@ function initFilterButtons(){
         });
     });
 
-    // 🔥 FIX 5: SUB FILTER PLAN KE HISAB SE
-    if(planLower.includes("food") || planLower.includes("grocery") || planLower.includes("both") || planLower.includes("all-in-one")){
+    // 🔥 FIX: Quick Commerce pe hamesha sub-tabs dikhao
+    if(currentFilter === "Quick Commerce" || planLower.includes("food") || planLower.includes("grocery") || planLower.includes("both")){
         subPlanRow.style.display = "flex";
         renderSubFilters();
-
-        // Set default sub-filter
         if(planLower.includes("food") &&!planLower.includes("grocery") &&!planLower.includes("e-commerce")) {
             currentFilter = "Food";
         } else if(planLower.includes("grocery") &&!planLower.includes("food") &&!planLower.includes("e-commerce")) {
             currentFilter = "Grocery";
         } else {
-            currentFilter = "Food"; // Both ya All-in-One mein Food default
+            currentFilter = "Food";
         }
     } else {
         subPlanRow.style.display = "none";
@@ -550,7 +523,7 @@ function updateFilterUI(){
     });
 }
 
-/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V6.5 ================= */
+/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V6.6 ================= */
 
 function initDashboard(){
     const tbody = document.getElementById("ordersTableBody");
