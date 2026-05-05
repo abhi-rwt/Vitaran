@@ -24,21 +24,34 @@ function logout(){
     window.location.href="login.html";
 }
 
-// 🔥 FIX: PLAN MAPPING - NO FALLBACK
+// 🔥 FIX: PLAN MAPPING - DURATION HANDLE KARO
 function getPlanInfo(planName) {
     if(!planName || planName === 'none' || planName === '') return null;
-    const p = planName.toLowerCase().trim();
+    
+    let p = planName.toLowerCase().trim();
+    let validityDays = 30; // default
+
+    // Duration extract karo: "Both 3 Month" → "both" + 90 days
+    if(p.includes('3 month') || p.includes('3month')) {
+        validityDays = 90;
+        p = p.replace('3 month', '').replace('3month', '').trim();
+    } else if(p.includes('6 month') || p.includes('6month')) {
+        validityDays = 180;
+        p = p.replace('6 month', '').replace('6month', '').trim();
+    } else if(p.includes('1 year') || p.includes('12 month')) {
+        validityDays = 365;
+        p = p.replace('1 year', '').replace('12 month', '').replace('12month', '').trim();
+    }
 
     // Exact match pehle check karo
-    if(p === 'all-in-one' || p === 'all in one') return PLAN_DATA['all-in-one'];
-    if(p === 'e-commerce' || p === 'ecommerce') return PLAN_DATA['e-commerce'];
-    if(p === 'food') return PLAN_DATA['quick-commerce-food'];
-    if(p === 'grocery') return PLAN_DATA['quick-commerce-grocery'];
-    if(p === 'both') return PLAN_DATA['both'];
-    if(p.includes('food') && p.includes('e-commerce')) return PLAN_DATA['food-ecommerce'];
-    if(p.includes('grocery') && p.includes('e-commerce')) return PLAN_DATA['grocery-ecommerce'];
+    if(p === 'all-in-one' || p === 'all in one') return {...PLAN_DATA['all-in-one'], validityDays};
+    if(p === 'e-commerce' || p === 'ecommerce') return {...PLAN_DATA['e-commerce'], validityDays};
+    if(p === 'food') return {...PLAN_DATA['quick-commerce-food'], validityDays};
+    if(p === 'grocery') return {...PLAN_DATA['quick-commerce-grocery'], validityDays};
+    if(p === 'both') return {...PLAN_DATA['both'], validityDays};
+    if(p.includes('food') && p.includes('e-commerce')) return {...PLAN_DATA['food-ecommerce'], validityDays};
+    if(p.includes('grocery') && p.includes('e-commerce')) return {...PLAN_DATA['grocery-ecommerce'], validityDays};
     
-    // 🔥 FALLBACK HATA DIYA - NULL RETURN KARO
     return null;
 }
 
@@ -156,7 +169,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         console.log("🔥 FULL USER DATA:", user);
         console.log("🔥 User Plan from API:", user.plan);
 
-        // 🔥 FIX 1: Agar plan hi nahi hai
         if(!user.plan || user.plan === 'none' || user.plan === '') {
             document.getElementById('planName').innerText = 'No Active Plan';
             document.getElementById('planStatus').innerText = 'Please purchase a plan';
@@ -176,7 +188,6 @@ document.addEventListener("DOMContentLoaded", async () => {
             return;
         }
 
-        // 🔥 FIX 2: Plan mila lekin map nahi hua
         const planInfo = getPlanInfo(user.plan);
         
         if(!planInfo) {
@@ -196,13 +207,16 @@ document.addEventListener("DOMContentLoaded", async () => {
             return;
         }
 
-        // Update UI - Sahi plan mila
+        // Update UI
         document.getElementById('planName').innerText = planInfo.name;
         document.getElementById('planPrice').innerText = planInfo.price;
-        document.getElementById('planValidity').innerText = planInfo.validity;
+        
+        // 🔥 Validity days from plan name
+        const validityDays = planInfo.validityDays || 30;
+        document.getElementById('planValidity').innerText = validityDays + ' Days';
 
         const startDate = user.planStartDate? new Date(user.planStartDate) : new Date();
-        const endDate = user.planExpiryDate? new Date(user.planExpiryDate) : new Date(Date.now() + 30*24*60*60*1000);
+        const endDate = user.planExpiryDate? new Date(user.planExpiryDate) : new Date(Date.now() + validityDays*24*60*60*1000);
 
         document.getElementById('planStartDate').innerText = startDate.toLocaleDateString('en-IN');
         document.getElementById('planExpiryDate').innerText = endDate.toLocaleDateString('en-IN');
