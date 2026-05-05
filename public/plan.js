@@ -27,7 +27,7 @@ function logout(){
 // 🔥 PLAN MAPPING - DURATION HANDLE
 function getPlanInfo(planName) {
     if(!planName || planName === 'none' || planName === '') return null;
-    
+
     let p = planName.toLowerCase().trim();
     let validityDays = 30;
 
@@ -50,8 +50,34 @@ function getPlanInfo(planName) {
     if(p === 'both') return {...PLAN_DATA['both'], validityDays};
     if(p.includes('food') && p.includes('e-commerce')) return {...PLAN_DATA['food-ecommerce'], validityDays};
     if(p.includes('grocery') && p.includes('e-commerce')) return {...PLAN_DATA['grocery-ecommerce'], validityDays};
-    
+
     return null;
+}
+
+// 🔥 NAYA FUNCTION: User ke plans nikalne ke liye
+function getUserPlans(user) {
+    // Case 1: Backend sahi array bhej raha hai
+    if(user.plans && Array.isArray(user.plans) && user.plans.length > 0) {
+        return user.plans;
+    }
+
+    // Case 2: Comma separated string
+    if(user.plan && user.plan.includes(',')) {
+        return user.plan.split(',').map(p => p.trim());
+    }
+
+    // Case 3: Both ko Food + Grocery mein split karo - JUGAAD
+    if(user.plan) {
+        const p = user.plan.toLowerCase().trim();
+        if(p === 'both' || p.startsWith('both ')) {
+            // Duration nikal lo
+            const duration = user.plan.match(/\d+\s*month|\d+\s*year/i)?.[0] || '3 Month';
+            return [`Food ${duration}`, `Grocery ${duration}`]; // 2 alag plan return karo
+        }
+        return [user.plan];
+    }
+
+    return [];
 }
 
 // Plan Data
@@ -170,17 +196,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         const plansContainer = document.getElementById('plansContainer');
         plansContainer.innerHTML = '';
 
-        // 🔥 MULTIPLE PLAN SUPPORT
-        let userPlans = [];
-        if(user.plans && Array.isArray(user.plans) && user.plans.length > 0) {
-            userPlans = user.plans;
-        } 
-        else if(user.plan && user.plan.includes(',')) {
-            userPlans = user.plan.split(',').map(p => p.trim());
-        }
-        else if(user.plan && user.plan !== 'none') {
-            userPlans = [user.plan];
-        }
+        // 🔥 getUserPlans() use karo - Both ko split karega
+        const userPlans = getUserPlans(user);
 
         if(userPlans.length === 0) {
             plansContainer.innerHTML = `
@@ -195,7 +212,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         // Har plan ka card banao
         userPlans.forEach((planName, index) => {
             const planInfo = getPlanInfo(planName);
-            
+
             if(!planInfo) {
                 plansContainer.innerHTML += `
                     <div class="current-plan-card">
@@ -207,8 +224,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
 
             const validityDays = planInfo.validityDays || 30;
-            const startDate = user.planStartDates?.[index] ? new Date(user.planStartDates[index]) : new Date();
-            const endDate = user.planExpiryDates?.[index] ? new Date(user.planExpiryDates[index]) : new Date(Date.now() + validityDays*24*60*60*1000);
+            const startDate = user.planStartDates?.[index]? new Date(user.planStartDates[index]) : new Date();
+            const endDate = user.planExpiryDates?.[index]? new Date(user.planExpiryDates[index]) : new Date(Date.now() + validityDays*24*60*60*1000);
 
             const planCard = `
                 <div class="current-plan-card">
