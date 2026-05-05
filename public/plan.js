@@ -24,6 +24,23 @@ function logout(){
     window.location.href="login.html";
 }
 
+// 🔥 FIX: PLAN MAPPING - EXACT MATCH
+function getPlanInfo(planName) {
+    if(!planName) return null;
+    const p = planName.toLowerCase().trim();
+
+    // Exact match pehle check karo
+    if(p === 'all-in-one' || p === 'all in one') return PLAN_DATA['all-in-one'];
+    if(p === 'e-commerce' || p === 'ecommerce') return PLAN_DATA['e-commerce'];
+    if(p === 'food') return PLAN_DATA['quick-commerce-food'];
+    if(p === 'grocery') return PLAN_DATA['quick-commerce-grocery'];
+    if(p === 'both') return PLAN_DATA['both'];
+    if(p.includes('food') && p.includes('e-commerce')) return PLAN_DATA['food-ecommerce'];
+    if(p.includes('grocery') && p.includes('e-commerce')) return PLAN_DATA['grocery-ecommerce'];
+    
+    return PLAN_DATA['e-commerce']; // fallback
+}
+
 // Plan Data
 const PLAN_DATA = {
     'e-commerce': {
@@ -135,18 +152,24 @@ document.addEventListener("DOMContentLoaded", async () => {
         const data = await res.json();
         const user = data.user || data;
 
-        const planKey = user.plan?.toLowerCase().replace(/ /g, '-') || 'e-commerce';
-        const planInfo = PLAN_DATA[planKey] || PLAN_DATA['e-commerce'];
+        console.log("🔥 User Plan from API:", user.plan);
+
+        // 🔥 FIX: Use proper mapping
+        const planInfo = getPlanInfo(user.plan);
+        
+        if(!planInfo) {
+            document.getElementById('planName').innerText = 'No Active Plan';
+            return;
+        }
 
         // Update UI
         document.getElementById('planName').innerText = planInfo.name;
         document.getElementById('planPrice').innerText = planInfo.price;
         document.getElementById('planValidity').innerText = planInfo.validity;
 
-        // Mock dates - replace with real data from backend
-        const startDate = new Date();
-        const endDate = new Date();
-        endDate.setDate(endDate.getDate() + 30);
+        // Dates - agar backend se aaye to use karo warna mock
+        const startDate = user.planStartDate ? new Date(user.planStartDate) : new Date();
+        const endDate = user.planExpiryDate ? new Date(user.planExpiryDate) : new Date(Date.now() + 30*24*60*60*1000);
 
         document.getElementById('planStartDate').innerText = startDate.toLocaleDateString('en-IN');
         document.getElementById('planExpiryDate').innerText = endDate.toLocaleDateString('en-IN');
@@ -168,5 +191,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     } catch (err) {
         console.error(err);
         document.getElementById('planName').innerText = 'Error loading plan';
+        document.getElementById('planStatus').innerText = 'Please try again';
     }
 });
