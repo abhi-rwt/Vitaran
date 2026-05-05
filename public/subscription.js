@@ -1,6 +1,6 @@
 /************************************************
- * Vitaran - SUBSCRIPTION PAGE LOGIC V6.8
- * FIX: Default E-Commerce + ignore stale upgradeTarget
+ * Vitaran - SUBSCRIPTION PAGE LOGIC V6.9
+ * FINAL FIX: Force E-Commerce default + strict upgradeTarget check
  ************************************************/
 
 // ================= SUBSCRIPTION PAGE GUARD =================
@@ -30,9 +30,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   
   document.body.style.display = "block";
   
-  // 🔥 FIX 1: URL se tab param read karo - upgradeTarget sirf upgrade pe use karo
+  // 🔥 FIX: URL se tab param read karo - upgradeTarget sirf upgrade pe use karo
   const urlParams = new URLSearchParams(window.location.search);
-  const tabParam = urlParams.get('tab') || (allowUpgrade ? upgradeTarget : null); // <-- Ye line change
+  const tabParam = urlParams.get('tab') || (allowUpgrade === 'true' ? upgradeTarget : null);
   const planParam = urlParams.get('plan');
   
   console.log("🔥 Opening tab:", tabParam, "| Plan:", planParam, "| allowUpgrade:", allowUpgrade);
@@ -45,15 +45,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     showQuick();
     showGrocery();
   } else if(tabParam === 'ecom') {
-    showEcom(); // <-- showFood() hata diya
+    showEcom();
   } else if(tabParam === 'all') {
     showAll();
   } else if(planParam === 'both') {
     showQuick();
     showBoth();
   } else {
-    // 🔥 FIX 2: Default sirf E-Commerce
-    showEcom(); // <-- showFood() hata diya
+    // 🔥 DEFAULT: Hamesha E-Commerce new user ke liye
+    showEcom();
   }
 });
 
@@ -155,7 +155,6 @@ async function buyPlan(plan, amount){
       order_id: orderData.order.id,
 
       handler: async function () {
-        // 🔥 FIX: Yahan check karo flag abhi bhi hai
         const isUpgrade = localStorage.getItem("allowUpgrade");
         console.log("🔥 Payment Success | isUpgrade:", isUpgrade);
         
@@ -173,7 +172,6 @@ async function buyPlan(plan, amount){
         const saveData = await saveRes.json();
 
         if(saveData.success){
-          // 🔥 FIX: Sirf yahin flags hatao - payment ke baad
           localStorage.removeItem("allowUpgrade");
           localStorage.removeItem("upgradeTarget");
           window.location.replace("dashboard.html");
