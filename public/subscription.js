@@ -1,6 +1,6 @@
 /************************************************
- * Vitaran - SUBSCRIPTION PAGE LOGIC V6.4
- * Handles: Redirect guard, Plan switching, Payment + Upgrade + Auto Tab
+ * Vitaran - SUBSCRIPTION PAGE LOGIC V6.8
+ * FIX: Default E-Commerce + ignore stale upgradeTarget
  ************************************************/
 
 // ================= SUBSCRIPTION PAGE GUARD =================
@@ -27,16 +27,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       console.log("Subscription guard error:", err);
     }
   }
-
-  // 🔥 FIX: Yahan flag mat hatao - sirf upgrade complete hone ke baad hatana hai
-  // localStorage.removeItem("allowUpgrade"); // ❌ Ye hata diya
-  // localStorage.removeItem("upgradeTarget"); // ❌ Ye bhi hata diya
   
   document.body.style.display = "block";
   
-  // 🔥 FIX: URL se tab param read karo + dashboard se aaya tab check karo
+  // 🔥 FIX 1: URL se tab param read karo - upgradeTarget sirf upgrade pe use karo
   const urlParams = new URLSearchParams(window.location.search);
-  const tabParam = urlParams.get('tab') || upgradeTarget;
+  const tabParam = urlParams.get('tab') || (allowUpgrade ? upgradeTarget : null); // <-- Ye line change
   const planParam = urlParams.get('plan');
   
   console.log("🔥 Opening tab:", tabParam, "| Plan:", planParam, "| allowUpgrade:", allowUpgrade);
@@ -49,17 +45,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     showQuick();
     showGrocery();
   } else if(tabParam === 'ecom') {
-    showEcom();
-    showFood();
+    showEcom(); // <-- showFood() hata diya
   } else if(tabParam === 'all') {
     showAll();
   } else if(planParam === 'both') {
     showQuick();
     showBoth();
   } else {
-    // Default view
-    showEcom();
-    showFood();
+    // 🔥 FIX 2: Default sirf E-Commerce
+    showEcom(); // <-- showFood() hata diya
   }
 });
 
