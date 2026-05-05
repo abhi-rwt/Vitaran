@@ -421,21 +421,20 @@ letter-spacing:0.5px;
 background: #fff;
 }
 
+/* 🔥 FIX 3: ROW HEIGHT FIX - UPAR NEECHE NAHI HOGA */
 .table td{
 padding:14px 8px;
 border-bottom:1px solid #eee;
 font-size:14px;
 text-align:center;
 vertical-align:middle;
+height:56px;
+line-height:1.2;
 }
 
-/* 🔥 FIX 3: LOGO ALIGNMENT */
 .table td:first-child{
 text-align:left;
-display:flex;
-align-items:center;
-justify-content:flex-start;
-gap:8px;
+vertical-align:middle;
 }
 
 .table td:first-child img{
@@ -443,7 +442,9 @@ width:24px;
 height:24px;
 border-radius:4px;
 object-fit:contain;
-flex-shrink:0;
+vertical-align:middle;
+margin-right:8px;
+display:inline-block;
 }
 
 .table tbody tr:hover{
@@ -704,6 +705,7 @@ font-size:13px;
 .table td{
 padding:10px 4px;
 font-size:12px;
+height:48px;
 }
 
 }
