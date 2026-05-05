@@ -1,9 +1,9 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.6
- * FIX: Always show Food/Grocery/Both under Quick Commerce
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.7
+ * FIX: Upgrade button same color as Accept
  ************************************************/
 
-console.log("🔥🔥🔥 JS FILE V6.6 LOADED 🔥🔥🔥");
+console.log("🔥🔥🔥 JS FILE V6.7 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -100,7 +100,7 @@ function updateStatsUI(){
 
 // 🔥 MAIN INIT - FIXED WITH DEBUG
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("🔥 Dashboard JS V6.6 DOM Loaded");
+    console.log("🔥 Dashboard JS V6.7 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -523,7 +523,7 @@ function updateFilterUI(){
     });
 }
 
-/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V6.6 ================= */
+/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V6.7 ================= */
 
 function initDashboard(){
     const tbody = document.getElementById("ordersTableBody");
@@ -576,7 +576,7 @@ function initDashboard(){
         <td>${o.km} KM</td>
         <td class="${isHigh && o.isAllowed? "green" : ""}">₹${o.profit}</td>
         <td>
-            <button class="btn ${planLocked? 'primary' : 'accept'}"
+            <button class="btn accept"
                     ${profitLocked &&!planLocked? 'disabled' : ''}>
                 ${planLocked? 'Upgrade' : (profitLocked? 'Locked' : 'Accept')}
             </button>
