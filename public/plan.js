@@ -24,16 +24,16 @@ function logout(){
     window.location.href="login.html";
 }
 
-// 🔥 PLAN MAPPING - SAHI PRICE KE SAATH
+// 🔥 PLAN MAPPING - SAHI DAYS + PRICE
 function getPlanInfo(planName) {
     if(!planName || planName === 'none' || planName === '') return null;
 
     let originalPlanName = planName.trim();
     let p = originalPlanName.toLowerCase();
 
-    // 🔥 Duration + base plan nikal lo
     let duration = 1; // months
     let validityDays = 30;
+    let displayValidity = '1 Month';
 
     const monthMatch = p.match(/(\d+)\s*month/i);
     const yearMatch = p.match(/(\d+)\s*year/i);
@@ -41,14 +41,15 @@ function getPlanInfo(planName) {
     if(monthMatch) {
         duration = parseInt(monthMatch[1]);
         validityDays = duration * 30;
+        displayValidity = `${duration} ${duration === 1? 'Month' : 'Months'}`;
         p = p.replace(/\d+\s*months?/i, '').trim();
     } else if(yearMatch) {
         duration = parseInt(yearMatch[1]) * 12;
-        validityDays = duration * 30;
+        validityDays = parseInt(yearMatch[1]) * 365; // 🔥 365 DAYS FOR 1 YEAR
+        displayValidity = `${yearMatch[1]} ${yearMatch[1] === '1'? 'Year' : 'Years'}`;
         p = p.replace(/\d+\s*years?/i, '').trim();
     }
 
-    // Base plan identify karo
     let basePlanKey = null;
     if(p === 'all-in-one' || p === 'all in one') basePlanKey = 'all-in-one';
     else if(p === 'e-commerce' || p === 'ecommerce') basePlanKey = 'e-commerce';
@@ -58,15 +59,15 @@ function getPlanInfo(planName) {
 
     if(!basePlanKey ||!PLAN_PRICES[basePlanKey]) return null;
 
-    // 🔥 Sahi price nikalo
     const planPrices = PLAN_PRICES[basePlanKey];
-    const price = planPrices[duration + 'm'] || planPrices['1m']; // fallback 1 month
+    const price = planPrices[duration + 'm'] || planPrices['1m'];
 
     const planDetails = PLAN_DATA[basePlanKey];
 
     return {
-       ...planDetails,
+      ...planDetails,
         validityDays,
+        displayValidity,
         price: `₹${price}`,
         duration: duration
     };
@@ -82,7 +83,6 @@ function getUserPlans(user) {
     }
     if(user.plan) {
         const p = user.plan.toLowerCase().trim();
-        // Both ko Food + Grocery mein split karo
         if(p === 'both' || p.startsWith('both ')) {
             const duration = user.plan.match(/\d+\s*month|\d+\s*year/i)?.[0] || '3 Month';
             return [`Food ${duration}`, `Grocery ${duration}`];
@@ -244,7 +244,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             const validityDays = planInfo.validityDays || 30;
             const startDate = user.planStartDates?.[index]? new Date(user.planStartDates[index]) : new Date();
-            const endDate = user.planExpiryDates?.[index]? new Date(user.planExpiryDates[index]) : new Date(Date.now() + validityDays*24*60*60*1000);
+
+            // 🔥 Backend se expiry date lo, warna calculate karo
+            const endDate = user.planExpiryDates?.[index]? new Date(user.planExpiryDates[index]) : new Date(startDate.getTime() + validityDays*24*60*60*1000);
 
             const planCard = `
                 <div class="current-plan-card">
@@ -258,7 +260,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                         </div>
                         <div class="plan-detail">
                             <span>Validity</span>
-                            <strong>${validityDays} Days</strong>
+                            <strong>${planInfo.displayValidity}</strong>
                         </div>
                         <div class="plan-detail">
                             <span>Started On</span>
