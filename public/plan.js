@@ -24,6 +24,15 @@ function logout(){
     window.location.href="login.html";
 }
 
+// 🔥 DAYS LEFT CALCULATE KARO
+function getDaysRemaining(endDate) {
+    const now = new Date();
+    const end = new Date(endDate);
+    const diffTime = end - now;
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays > 0? diffDays : 0;
+}
+
 // 🔥 PLAN MAPPING - SAHI DAYS + PRICE
 function getPlanInfo(planName) {
     if(!planName || planName === 'none' || planName === '') return null;
@@ -45,7 +54,7 @@ function getPlanInfo(planName) {
         p = p.replace(/\d+\s*months?/i, '').trim();
     } else if(yearMatch) {
         duration = parseInt(yearMatch[1]) * 12;
-        validityDays = parseInt(yearMatch[1]) * 365; // 🔥 365 DAYS FOR 1 YEAR
+        validityDays = parseInt(yearMatch[1]) * 365; // 🔥 365 DAYS
         displayValidity = `${yearMatch[1]} ${yearMatch[1] === '1'? 'Year' : 'Years'}`;
         p = p.replace(/\d+\s*years?/i, '').trim();
     }
@@ -65,7 +74,7 @@ function getPlanInfo(planName) {
     const planDetails = PLAN_DATA[basePlanKey];
 
     return {
-      ...planDetails,
+     ...planDetails,
         validityDays,
         displayValidity,
         price: `₹${price}`,
@@ -92,7 +101,7 @@ function getUserPlans(user) {
     return [];
 }
 
-// 🔥 SAHI PRICES - TERE SCREENSHOT SE
+// 🔥 SAHI PRICES
 const PLAN_PRICES = {
     'e-commerce': {
         '1m': 199,
@@ -245,13 +254,20 @@ document.addEventListener("DOMContentLoaded", async () => {
             const validityDays = planInfo.validityDays || 30;
             const startDate = user.planStartDates?.[index]? new Date(user.planStartDates[index]) : new Date();
 
-            // 🔥 Backend se expiry date lo, warna calculate karo
+            // 🔥 END DATE: Backend se lo, warna 365 days add karo
             const endDate = user.planExpiryDates?.[index]? new Date(user.planExpiryDates[index]) : new Date(startDate.getTime() + validityDays*24*60*60*1000);
+
+            // 🔥 DAYS LEFT CALCULATE
+            const daysLeft = getDaysRemaining(endDate);
+            const daysLeftText = daysLeft > 0? `${daysLeft} days left` : 'Expired';
+            const daysLeftColor = daysLeft > 7? '#00a65a' : daysLeft > 0? '#ff9800' : '#ff3d00';
 
             const planCard = `
                 <div class="current-plan-card">
                     <h2>${planInfo.name}</h2>
-                    <p class="plan-status">Active</p>
+                    <p class="plan-status" style="color:${daysLeftColor};font-weight:700;">
+                        ${daysLeft > 0? 'Active' : 'Expired'} • ${daysLeftText}
+                    </p>
 
                     <div class="plan-details">
                         <div class="plan-detail">
