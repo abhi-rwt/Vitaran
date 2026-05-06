@@ -1,9 +1,9 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.7
- * FIX: Upgrade button same color as Accept
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.8
+ * FIX: Category filter now works for Food/Grocery
  ************************************************/
 
-console.log("🔥🔥🔥 JS FILE V6.7 LOADED 🔥🔥🔥");
+console.log("🔥🔥🔥 JS FILE V6.8 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -100,7 +100,7 @@ function updateStatsUI(){
 
 // 🔥 MAIN INIT - FIXED WITH DEBUG
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("🔥 Dashboard JS V6.7 DOM Loaded");
+    console.log("🔥 Dashboard JS V6.8 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -343,6 +343,7 @@ function getPlatformsFromFilter(filter){
     if(filter === "Food") return PLATFORM_CONFIG.food;
     if(filter === "Grocery") return PLATFORM_CONFIG.grocery;
     if(filter === "Both") return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.grocery];
+    if(filter === "Quick Commerce") return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.grocery];
     return PLATFORM_CONFIG.all;
 }
 
@@ -473,10 +474,31 @@ function initFilterButtons(){
         currentFilter = "E-Commerce";
     } else if(planLower.includes("both")){
         currentFilter = "Quick Commerce";
+        setTimeout(() => {
+            subPlanRow.style.display = "flex";
+            renderSubFilters();
+            currentFilter = "Food"; // Default Food
+            updateFilterUI();
+            initDashboard();
+        }, 100);
     } else if(planLower.includes("food")){
         currentFilter = "Quick Commerce";
+        setTimeout(() => {
+            subPlanRow.style.display = "flex";
+            renderSubFilters();
+            currentFilter = "Food";
+            updateFilterUI();
+            initDashboard();
+        }, 100);
     } else if(planLower.includes("grocery")){
         currentFilter = "Quick Commerce";
+        setTimeout(() => {
+            subPlanRow.style.display = "flex";
+            renderSubFilters();
+            currentFilter = "Grocery";
+            updateFilterUI();
+            initDashboard();
+        }, 100);
     } else {
         currentFilter = "E-Commerce";
     }
@@ -490,19 +512,10 @@ function initFilterButtons(){
     });
 
     // 🔥 FIX: Quick Commerce pe hamesha sub-tabs dikhao
-    if(currentFilter === "Quick Commerce" || planLower.includes("food") || planLower.includes("grocery") || planLower.includes("both")){
-        subPlanRow.style.display = "flex";
-        renderSubFilters();
-        if(planLower.includes("food") &&!planLower.includes("grocery") &&!planLower.includes("e-commerce")) {
-            currentFilter = "Food";
-        } else if(planLower.includes("grocery") &&!planLower.includes("food") &&!planLower.includes("e-commerce")) {
-            currentFilter = "Grocery";
-        } else {
-            currentFilter = "Food";
-        }
-    } else {
+    if(currentFilter!== "Quick Commerce" &&!planLower.includes("food") &&!planLower.includes("grocery") &&!planLower.includes("both")){
         subPlanRow.style.display = "none";
     }
+
     updateFilterUI();
 }
 
@@ -523,7 +536,7 @@ function updateFilterUI(){
     });
 }
 
-/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V6.7 ================= */
+/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V6.8 ================= */
 
 function initDashboard(){
     const tbody = document.getElementById("ordersTableBody");
@@ -537,13 +550,15 @@ function initDashboard(){
     console.log("🔥 Allowed Platforms:", allowedPlatforms);
     console.log("🔥 Filter Platforms:", filterPlatforms);
 
-    let orders = [];
-    for(let i=0; i<15; i++){
-        const name = filterPlatforms[Math.floor(Math.random()*filterPlatforms.length)];
+    // 🔥 FIX: Pehle sab orders banao, phir filter karo
+    let allOrders = [];
+    for(let i=0; i<20; i++){
+        const allPlatforms = PLATFORM_CONFIG.all;
+        const name = allPlatforms[Math.floor(Math.random()*allPlatforms.length)];
         const profit = Math.floor(Math.random()*90 + 10);
         const km = getSmartKM(name);
 
-        orders.push({
+        allOrders.push({
             platform: name,
             id: Math.floor(Math.random()*9000),
             amount: Math.floor(Math.random()*800 + 100),
@@ -553,7 +568,41 @@ function initDashboard(){
         });
     }
 
+    // 🔥 FILTER: Sirf current filter ke orders dikhao
+    let orders = allOrders.filter(o => filterPlatforms.includes(o.platform));
+
+    // Agar filter ke baad 0 hai to random se bharo
+    if(orders.length === 0 && filterPlatforms.length > 0) {
+        for(let i=0; i<8; i++){
+            const name = filterPlatforms[Math.floor(Math.random()*filterPlatforms.length)];
+            const profit = Math.floor(Math.random()*90 + 10);
+            const km = getSmartKM(name);
+
+            orders.push({
+                platform: name,
+                id: Math.floor(Math.random()*9000),
+                amount: Math.floor(Math.random()*800 + 100),
+                km: km,
+                profit: profit,
+                isAllowed: allowedPlatforms.includes(name)
+            });
+        }
+    }
+
     orders.sort((a,b)=>b.profit - a.profit);
+
+    console.log(`🔥 Showing ${orders.length} orders for ${currentFilter}`);
+
+    if(orders.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" style="text-align:center;padding:20px;">
+                    No orders available for ${currentFilter}
+                </td>
+            </tr>
+        `;
+        return;
+    }
 
     orders.forEach((o,index)=>{
         const tr = document.createElement("tr");
@@ -587,13 +636,12 @@ function initDashboard(){
         btn.onclick = () => {
             if(planLocked){
                 let category = getUpgradeCategory(o.platform);
-                console.log("🔥 Platform:", o.platform, "| Final Category:", category, "| currentFilter:", currentFilter, "| currentPlan:", currentPlan);
+                console.log("🔥 Platform:", o.platform, "| Final Category:", category);
 
                 let targetTab = 'ecom';
                 if(['Swiggy','Zomato'].includes(o.platform)) targetTab = 'food';
                 else if(['Zepto','Instamart','Blinkit'].includes(o.platform)) targetTab = 'grocery';
                 else if(['Amazon','Flipkart','Meesho','Myntra'].includes(o.platform)) targetTab = 'ecom';
-                else if(currentFilter === "All-in-One") targetTab = 'all';
 
                 showToast(`Upgrade to ${category} plan`);
                 localStorage.setItem("allowUpgrade", "true");
