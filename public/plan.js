@@ -28,6 +28,9 @@ function logout(){
 function getDaysRemaining(endDate) {
     const now = new Date();
     const end = new Date(endDate);
+    // Time reset karo dono ka - sirf date compare ho
+    now.setHours(0, 0, 0, 0);
+    end.setHours(0, 0, 0, 0);
     const diffTime = end - now;
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     return diffDays > 0? diffDays : 0;
@@ -74,7 +77,7 @@ function getPlanInfo(planName) {
     const planDetails = PLAN_DATA[basePlanKey];
 
     return {
-     ...planDetails,
+    ...planDetails,
         validityDays,
         displayValidity,
         price: `₹${price}`,
@@ -251,11 +254,16 @@ document.addEventListener("DOMContentLoaded", async () => {
                 return;
             }
 
-            const validityDays = planInfo.validityDays || 30;
+            // 🔥 START DATE
             const startDate = user.planStartDates?.[index]? new Date(user.planStartDates[index]) : new Date();
 
-            // 🔥 END DATE: Backend se lo, warna 365 days add karo
-            const endDate = user.planExpiryDates?.[index]? new Date(user.planExpiryDates[index]) : new Date(startDate.getTime() + validityDays*24*60*60*1000);
+            // 🔥 END DATE - CALENDAR SE CALCULATE KARO, BACKEND IGNORE KARO
+            const endDate = new Date(startDate);
+            if(planInfo.duration >= 12) {
+                endDate.setFullYear(endDate.getFullYear() + Math.floor(planInfo.duration / 12));
+            } else {
+                endDate.setMonth(endDate.getMonth() + planInfo.duration);
+            }
 
             // 🔥 DAYS LEFT CALCULATE
             const daysLeft = getDaysRemaining(endDate);
