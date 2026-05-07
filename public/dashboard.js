@@ -1096,3 +1096,8 @@ function logout(){
     localStorage.removeItem("vitaranStats");
     window.location.href="login.html";
 }
+
+// 🔥 GLOBAL FIX - BUTTON KE LIYE ZARURI
+window.initDashboard = initDashboard;
+window.acceptOrder = acceptOrder;
+window.updateLocalStats = updateLocalStats;
