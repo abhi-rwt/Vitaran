@@ -168,7 +168,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             initFilterButtons();
             initDashboard();
-            calculateStatsFromOrders();
         }
     } catch (err) {
         console.error(err);
@@ -428,7 +427,7 @@ function renderSubFilters() {
   subPlanRow.innerHTML = html;
 }
 
-/* ================= FILTER BUTTONS INIT - FIXED BOTH ================= */
+/* ================= FILTER BUTTONS INIT - BOTH FIX ================= */
 
 function initFilterButtons(){
     const mainBtns = document.querySelectorAll('.main-plans.filter-btn');
@@ -437,7 +436,6 @@ function initFilterButtons(){
     const planLower = currentPlan? currentPlan.toLowerCase() : "";
     console.log("🔥 initFilterButtons planLower:", planLower);
 
-    // 🔥 FIX: BOTH PLAN KA DEFAULT FILTER BOTH HI HOGA
     if(planLower.includes("all-in-one") || planLower.includes("all in one")){
         currentFilter = "All-in-One";
     } else if(planLower.includes("food") && planLower.includes("e-commerce")) {
@@ -509,7 +507,7 @@ function updateFilterUI(){
     });
 }
 
-/* ================= DASHBOARD - FIXED V7.0 ================= */
+/* ================= DASHBOARD - AUTO DEMO ORDERS ================= */
 
 function initDashboard(){
     const tbody = document.getElementById("ordersTableBody");
@@ -520,25 +518,41 @@ function initDashboard(){
 
     const allowedPlatforms = getAllowedPlatforms(currentPlan);
     const filterPlatforms = getPlatformsFromFilter(currentFilter);
-    console.log("🔥 Allowed Platforms:", allowedPlatforms);
-    console.log("🔥 Filter Platforms:", filterPlatforms);
 
-    // 🔥 FIX: NEW USER KE LIYE 0 ORDERS. SIRF REAL ORDERS DIKHAO
-    // Agar allGeneratedOrders khali hai to orders bhi khali
-    if(allGeneratedOrders.length === 0) {
+    if(!currentPlan || currentPlan === 'none' || currentPlan === 'No Plan' || allowedPlatforms.length === 0) {
         tbody.innerHTML = `
             <tr>
                 <td colspan="7" style="text-align:center;padding:40px;">
-                    <h3>No orders yet</h3>
-                    <p>Orders will appear here when available</p>
+                    <h3>No Plan Active</h3>
+                    <p>Please upgrade your plan to see orders</p>
+                    <button class="btn primary" onclick="window.location.href='plan.html'" style="margin-top:10px;">Upgrade Now</button>
                 </td>
             </tr>
         `;
+        allGeneratedOrders = [];
         calculateStatsFromOrders();
         return;
     }
 
-    // 🔥 FILTER: Sirf current filter ke orders dikhao
+    // 🔥 DEMO KE LIYE: Agar orders nahi hai to auto generate karo
+    if(allGeneratedOrders.length === 0) {
+        for(let i=0; i<10; i++){
+            const name = allowedPlatforms[Math.floor(Math.random()*allowedPlatforms.length)];
+            const profit = Math.floor(Math.random()*90 + 10);
+            const km = getSmartKM(name);
+
+            allGeneratedOrders.push({
+                platform: name,
+                id: Math.floor(Math.random()*9000),
+                amount: Math.floor(Math.random()*800 + 100),
+                km: km,
+                profit: profit,
+                isAllowed: true,
+                status: 'pending'
+            });
+        }
+    }
+
     let orders = allGeneratedOrders.filter(o => filterPlatforms.includes(o.platform));
     orders.sort((a,b)=>b.profit - a.profit);
 
@@ -577,8 +591,7 @@ function initDashboard(){
         <td>${o.km} KM</td>
         <td class="${isHigh && o.isAllowed? "green" : ""}">₹${o.profit}</td>
         <td>
-            <button class="btn accept"
-                    ${profitLocked &&!planLocked? 'disabled' : ''}>
+            <button class="btn accept" ${profitLocked &&!planLocked? 'disabled' : ''}>
                 ${planLocked? 'Upgrade' : (profitLocked? 'Locked' : 'Accept')}
             </button>
         </td>
