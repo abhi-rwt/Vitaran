@@ -1,9 +1,9 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD V7.1 - STATS FIX
- * FIX: Stats calculated from orders array only, no backend
+ * Vitaran - FINAL PRO DASHBOARD V6.8 - STATS FIX
+ * FIX: Stats calculated from allGeneratedOrders[] only
  ************************************************/
 
-console.log("🔥🔥🔥 JS FILE V7.1 LOADED 🔥🔥🔥");
+console.log("🔥🔥🔥 JS FILE V6.8 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -13,7 +13,7 @@ let markers = [];
 let routeLine;
 let currentStep = "pickup";
 let activeToast = null;
-let allGeneratedOrders = []; // 🔥 YAHI SE STATS BANENGE
+let allGeneratedOrders = []; // 🔥 GLOBAL ARRAY
 
 /* =========================================
    3-DASH MENU + DARK MODE SYSTEM
@@ -50,13 +50,15 @@ let statsByCategory = {
   grocery: { totalOrders: 0, active: 0, completed: 0, earnings: 0 }
 };
 
+// 🔥 DELETE THIS FUNCTION: async function loadUserStats() {... }
+
 function calculateStatsFromOrders() {
-    // 🔥 RESET SAB
+    // RESET SAB
     Object.keys(statsByCategory).forEach(key => {
         statsByCategory[key] = { totalOrders: 0, active: 0, completed: 0, earnings: 0 };
     });
 
-    // 🔥 SIRF allGeneratedOrders SE CALCULATE KARO
+    // SIRF allGeneratedOrders[] SE CALCULATE KARO
     allGeneratedOrders.forEach(order => {
         const platform = order.platform.toLowerCase();
         let category = 'all';
@@ -69,7 +71,6 @@ function calculateStatsFromOrders() {
             category = 'grocery';
         }
 
-        // All
         statsByCategory.all.totalOrders++;
         if(order.status === 'completed') {
             statsByCategory.all.completed++;
@@ -78,7 +79,6 @@ function calculateStatsFromOrders() {
             statsByCategory.all.active++;
         }
 
-        // Category wise
         if(category!== 'all') {
             statsByCategory[category].totalOrders++;
             if(order.status === 'completed') {
@@ -90,7 +90,6 @@ function calculateStatsFromOrders() {
         }
     });
 
-    console.log("🔥 Stats calculated from orders:", statsByCategory);
     updateStatsUI();
 }
 
@@ -111,12 +110,9 @@ function updateStatsUI(){
     if(titleEl) titleEl.innerText = titles[currentStatsFilter] || "Dashboard Stats";
 }
 
-/* =========================================
-   MAIN INIT - BACKEND STATS HATAYA
-========================================= */
-
+// 🔥 MAIN INIT - loadUserStats() HATAYA
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("🔥 Dashboard JS V7.1 DOM Loaded");
+    console.log("🔥 Dashboard JS V6.8 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -124,6 +120,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       if(btn) btn.innerText = '☀️ Light Mode';
     }
 
+    updateStatsUI();
     initMap();
     initActionFlow();
     initVerificationUI();
@@ -146,8 +143,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         const data = await res.json();
         const user = data.user || data;
-        console.log("🔥 User Plan from API:", user.plan);
-
         localStorage.setItem('userId', user._id);
         currentPlan = user.plan;
         updatePlanBadge(user.plan);
@@ -167,9 +162,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             const userPhoto = document.getElementById("userPhoto");
             if(userPhoto && user.photo) userPhoto.src = user.photo;
 
+            // 🔥 await loadUserStats(); DELETE KAR DIYA
             initFilterButtons();
             initDashboard();
-            // 🔥 loadUserStats() HATA DIYA - BACKEND SE NAHI LENA
         }
     } catch (err) {
         console.error(err);
@@ -230,13 +225,11 @@ let lastDelivered = localStorage.getItem("lastDelivered") || "none";
 
 function showToast(msg, type="success"){
     if(activeToast) activeToast.remove();
-
     const toast = document.createElement("div");
     toast.className = `toast ${type}`;
     toast.innerText = msg;
     document.body.appendChild(toast);
     activeToast = toast;
-
     setTimeout(()=>toast.classList.add("show"),50);
     setTimeout(()=>{
         toast.classList.remove("show");
@@ -297,7 +290,6 @@ function getLogo(name){
 function getAllowedPlatforms(plan){
     if(!plan) return [];
     plan = plan.toString().toLowerCase().trim();
-
     if(plan.includes("all-in-one") || plan.includes("all in one")) return PLATFORM_CONFIG.all;
     if(plan.includes("food") && plan.includes("e-commerce")) return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.ecommerce];
     if(plan.includes("grocery") && plan.includes("e-commerce")) return [...PLATFORM_CONFIG.grocery,...PLATFORM_CONFIG.ecommerce];
@@ -330,7 +322,6 @@ function getSubscriptionCategory(platform){
 function getUpgradeCategory(targetPlatform){
     const currentPlanLower = currentPlan? currentPlan.toLowerCase().trim() : "";
     const targetCategory = getSubscriptionCategory(targetPlatform);
-
     if(!currentPlanLower || currentPlanLower === 'none') return targetCategory;
     if(currentPlanLower.includes("all-in-one")) return "all-in-one";
     if(currentPlanLower.includes("food") &&!currentPlanLower.includes("grocery") &&!currentPlanLower.includes("e-commerce")) {
@@ -460,7 +451,7 @@ function updateFilterUI(){
     });
 }
 
-/* ================= DASHBOARD - PERSISTENT ORDERS ================= */
+/* ================= DASHBOARD - STATUS TRACKING ================= */
 
 function initDashboard(){
     const tbody = document.getElementById("ordersTableBody");
@@ -485,7 +476,7 @@ function initDashboard(){
         return;
     }
 
-    // 🔥 DEMO ORDERS - SIRF EK BAAR BANAO
+    // 🔥 ORDERS SIRF EK BAAR BANAO
     if(allGeneratedOrders.length === 0) {
         for(let i=0; i<10; i++){
             const name = allowedPlatforms[Math.floor(Math.random()*allowedPlatforms.length)];
@@ -499,7 +490,7 @@ function initDashboard(){
                 km: km,
                 profit: profit,
                 isAllowed: true,
-                status: 'pending' // 🔥 SAB PENDING - ABHI COMPLETE NAHI HUA
+                status: 'pending' // 🔥 STATUS ADD KIYA
             });
         }
     }
@@ -555,19 +546,20 @@ function initDashboard(){
         tbody.appendChild(tr);
     });
 
-    calculateStatsFromOrders(); // 🔥 STATS UPDATE HAR BAAR
+    calculateStatsFromOrders(); // 🔥 STATS UPDATE
 }
 
-/* ================= ACCEPT ORDER ================= */
+/* ================= ACCEPT ORDER - STATUS UPDATE ================= */
 
 async function acceptOrder(orderKM,profit,platform,orderId){
     localStorage.setItem("currentOrderProfit", profit);
     localStorage.setItem("currentOrderPlatform", platform);
 
+    // 🔥 ORDER STATUS ACTIVE KARO
     const order = allGeneratedOrders.find(o => o.id === orderId);
     if(order) {
-        order.status = 'active'; // 🔥 ACTIVE HO GAYA
-        calculateStatsFromOrders(); // 🔥 STATS UPDATE
+        order.status = 'active';
+        calculateStatsFromOrders();
     }
 
     try {
@@ -627,7 +619,7 @@ async function acceptOrder(orderKM,profit,platform,orderId){
     },()=>showToast("Allow location ❌","error"));
 }
 
-/* ================= ACTION ================= */
+/* ================= ACTION - STATUS UPDATE ================= */
 
 function initActionFlow(){
     document.getElementById("pickupBtn").onclick = ()=>{
@@ -654,10 +646,11 @@ function initActionFlow(){
         const profit = parseInt(localStorage.getItem("currentOrderProfit") || "0");
         const platform = localStorage.getItem("currentOrderPlatform") || "";
 
+        // 🔥 ORDER STATUS COMPLETED KARO
         const order = allGeneratedOrders.find(o => o.platform === platform && o.profit === profit && o.status === 'active');
         if(order) {
-            order.status = 'completed'; // 🔥 COMPLETED HO GAYA
-            calculateStatsFromOrders(); // 🔥 STATS UPDATE
+            order.status = 'completed';
+            calculateStatsFromOrders();
         }
 
         try {
