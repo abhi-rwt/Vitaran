@@ -67,7 +67,6 @@ async function loadUserStats() {
     const data = await res.json();
 
     if(data.success) {
-      // 🔥 FIX 1: BOTH PLAN KE LIYE STATS MERGE KARO
       if(data.stats.totalOrders!== undefined){
         stats = data.stats;
         statsByCategory.all = data.stats;
@@ -75,7 +74,6 @@ async function loadUserStats() {
         statsByCategory = data.stats;
         stats = data.stats.all || data.stats;
 
-        // Agar both plan hai to food + grocery ka total banao
         if(currentPlan?.toLowerCase().includes('both')){
           const foodStats = data.stats.food || {totalOrders:0,active:0,completed:0,earnings:0};
           const groceryStats = data.stats.grocery || {totalOrders:0,active:0,completed:0,earnings:0};
@@ -200,7 +198,7 @@ function updatePlanBadge(plan) {
     } else if (planLower.includes('grocery') && planLower.includes('e-commerce')) {
         displayPlan = 'Grocery → E-commerce Active';
     } else if (planLower.includes('both')) {
-        displayPlan = 'Food + Grocery Active'; // 🔥 BOTH KE LIYE YAHI
+        displayPlan = 'Food + Grocery Active';
     } else if (planLower.includes('all-in-one') || planLower.includes('all in one')) {
         displayPlan = 'All-in-One Active';
     } else if (planLower.includes('food')) {
@@ -344,7 +342,7 @@ function getAllowedPlatforms(plan){
     }
     if(plan.includes("both")) {
         console.log("🔥 Allowed: BOTH - Food + Grocery");
-        return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.grocery]; // 🔥 DONO
+        return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.grocery];
     }
     if(plan.includes("food")) {
         console.log("🔥 Allowed: FOOD");
