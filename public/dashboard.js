@@ -1,9 +1,9 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.9
- * FIX: Both plan stats + badge + filter logic
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V7.2
+ * FIX: Stats localStorage sync + Bulletproof popup
  ************************************************/
 
-console.log("🔥🔥🔥 JS FILE V6.9 LOADED 🔥🔥🔥");
+console.log("🔥🔥🔥 JS FILE V7.2 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -39,15 +39,8 @@ window.onclick = function(e) {
 }
 
 /* =========================================
-   STATS SYSTEM - 🔥 FIXED FOR BOTH PLAN
+   STATS SYSTEM - LOCALSTORAGE FIRST V7.2
 ========================================= */
-
-let stats = {
-  totalOrders: 0,
-  active: 0,
-  completed: 0,
-  earnings: 0
-};
 
 let statsByCategory = {
   all: { totalOrders: 0, active: 0, completed: 0, earnings: 0 },
@@ -56,45 +49,136 @@ let statsByCategory = {
   grocery: { totalOrders: 0, active: 0, completed: 0, earnings: 0 }
 };
 
-async function loadUserStats() {
-  const token = localStorage.getItem("token");
-  if(!token) return;
+let stats = statsByCategory.all;
 
-  try {
-    const res = await fetch('/api/user/stats', {
-      headers: { 'Authorization': `Bearer ${token}` }
-    });
-    const data = await res.json();
+/* =========================================
+   PLATFORM CATEGORY DETECT
+========================================= */
 
-    if(data.success) {
-      if(data.stats.totalOrders!== undefined){
-        stats = data.stats;
-        statsByCategory.all = data.stats;
-      } else {
-        statsByCategory = data.stats;
-        stats = data.stats.all || data.stats;
-
-        if(currentPlan?.toLowerCase().includes('both')){
-          const foodStats = data.stats.food || {totalOrders:0,active:0,completed:0,earnings:0};
-          const groceryStats = data.stats.grocery || {totalOrders:0,active:0,completed:0,earnings:0};
-          statsByCategory.all = {
-            totalOrders: foodStats.totalOrders + groceryStats.totalOrders,
-            active: foodStats.active + groceryStats.active,
-            completed: foodStats.completed + groceryStats.completed,
-            earnings: foodStats.earnings + groceryStats.earnings
-          };
-          stats = statsByCategory.all;
-        }
-      }
-      updateStatsUI();
+function getPlatformCategory(platform){
+    if(["Swiggy","Zomato"].includes(platform)){
+        return "food";
     }
-  } catch (err) {
-    console.log('Stats load error:', err);
-  }
+    if(["Zepto","Instamart","Blinkit"].includes(platform)){
+        return "grocery";
+    }
+    if(["Amazon","Flipkart","Meesho","Myntra"].includes(platform)){
+        return "ecommerce";
+    }
+    return "all";
+}
+
+/* =========================================
+   UPDATE LOCAL STATS - FIXED V7.2
+========================================= */
+
+function updateLocalStats(platform, action, profit = 0){
+    console.log("🔥 updateLocalStats:", platform, action, profit);
+
+    // Load fresh from localStorage
+    const saved = localStorage.getItem("vitaranStats");
+    if(saved){
+        try {
+            statsByCategory = JSON.parse(saved);
+        } catch(e) {
+            console.log("🔥 Parse error, using defaults");
+        }
+    }
+
+    const category = getPlatformCategory(platform);
+    profit = Number(profit) || 0;
+
+    // ===== ACCEPT ORDER =====
+    if(action === "accept"){
+        statsByCategory.all.totalOrders += 1;
+        statsByCategory.all.active += 1;
+        statsByCategory[category].totalOrders += 1;
+        statsByCategory[category].active += 1;
+        console.log("🔥 ACCEPT: Total=", statsByCategory.all.totalOrders, "Active=", statsByCategory.all.active);
+    }
+
+    // ===== COMPLETE ORDER =====
+    if(action === "complete"){
+        if(statsByCategory.all.active > 0) statsByCategory.all.active -= 1;
+        statsByCategory.all.completed += 1;
+        statsByCategory.all.earnings += profit;
+
+        if(statsByCategory[category].active > 0) statsByCategory[category].active -= 1;
+        statsByCategory[category].completed += 1;
+        statsByCategory[category].earnings += profit;
+        console.log("🔥 COMPLETE: Earnings=", statsByCategory.all.earnings, "Completed=", statsByCategory.all.completed);
+    }
+
+    // SAVE
+    localStorage.setItem("vitaranStats", JSON.stringify(statsByCategory));
+    stats = statsByCategory.all;
+    updateStatsUI();
+}
+
+/* =========================================
+   LOAD STATS - LOCALSTORAGE PRIORITY
+========================================= */
+
+async function loadUserStats() {
+    console.log("🔥 loadUserStats called");
+
+    // 🔥 FIX: Pehle localStorage se load karo
+    const saved = localStorage.getItem("vitaranStats");
+    if(saved){
+        try {
+            statsByCategory = JSON.parse(saved);
+            stats = statsByCategory.all;
+            console.log("🔥 Loaded from localStorage:", statsByCategory);
+            updateStatsUI();
+            return; // LocalStorage mil gaya to backend mat call karo
+        } catch(e) {
+            console.log("🔥 Parse error");
+        }
+    }
+
+    // Backend se load karo agar localStorage empty hai
+    const token = localStorage.getItem("token");
+    if(!token) return;
+
+    try {
+        const res = await fetch('/api/user/stats', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+
+        if(data.success) {
+            if(data.stats.totalOrders!== undefined){
+                statsByCategory.all = data.stats;
+                stats = data.stats;
+            } else {
+                statsByCategory = data.stats;
+                stats = data.stats.all || data.stats;
+
+                // Both plan ke liye combine karo
+                if(currentPlan?.toLowerCase().includes('both')){
+                    const foodStats = data.stats.food || {totalOrders:0,active:0,completed:0,earnings:0};
+                    const groceryStats = data.stats.grocery || {totalOrders:0,active:0,completed:0,earnings:0};
+                    statsByCategory.all = {
+                        totalOrders: foodStats.totalOrders + groceryStats.totalOrders,
+                        active: foodStats.active + groceryStats.active,
+                        completed: foodStats.completed + groceryStats.completed,
+                        earnings: foodStats.earnings + groceryStats.earnings
+                    };
+                    stats = statsByCategory.all;
+                }
+            }
+            localStorage.setItem("vitaranStats", JSON.stringify(statsByCategory));
+            updateStatsUI();
+        }
+    } catch (err) {
+        console.log('Stats load error:', err);
+    }
 }
 
 function updateStatsUI(){
     const currentStats = statsByCategory[currentStatsFilter] || stats || {};
+    console.log("🔥 updateStatsUI:", currentStats);
+
     document.getElementById("stat-total").innerText = currentStats.totalOrders || 0;
     document.getElementById("stat-active").innerText = currentStats.active || 0;
     document.getElementById("stat-completed").innerText = currentStats.completed || 0;
@@ -110,9 +194,9 @@ function updateStatsUI(){
     if(titleEl) titleEl.innerText = titles[currentStatsFilter] || "Dashboard Stats";
 }
 
-// 🔥 MAIN INIT - FIXED WITH DEBUG
+// 🔥 MAIN INIT - BULLETPROOF V7.2
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("🔥 Dashboard JS V6.9 DOM Loaded");
+    console.log("🔥 Dashboard JS V7.2 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -120,7 +204,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       if(btn) btn.innerText = '☀️ Light Mode';
     }
 
+    // Load stats FIRST
+    await loadUserStats();
     updateStatsUI();
+
     initMap();
     initActionFlow();
     initVerificationUI();
@@ -135,32 +222,42 @@ document.addEventListener("DOMContentLoaded", async () => {
     try {
         const res = await fetch('/api/auth/me', {
             method: "POST",
-            headers: { "Content-Type":"application/json" },
+            headers: {
+                "Content-Type":"application/json",
+                "Cache-Control": "no-cache, no-store, must-revalidate",
+                "Pragma": "no-cache"
+            },
             body: JSON.stringify({ token })
         });
 
         if (!res.ok) throw new Error('Auth failed');
 
         const data = await res.json();
-        console.log("🔥 API /api/auth/me Response:", data);
+        console.log("🔥🔥 FULL API RESPONSE:", data);
 
         const user = data.user || data;
-        console.log("🔥 User Plan from API:", user.plan);
+        console.log("🔥 User Plan:", user.plan);
+        console.log("🔥 isVerified RAW:", user.isVerified, "TYPE:", typeof user.isVerified);
 
         const userId = user._id;
         localStorage.setItem('userId', userId);
 
         currentPlan = user.plan;
         updatePlanBadge(user.plan);
-        console.log("🔥 currentPlan set to:", currentPlan);
 
-        if (user.isFirstLogin &&!user.isVerified) {
+        // 🔥 BULLETPROOF: Only true = verified, sab kuch else = not verified
+        const isUserVerified = user.isVerified === true;
+        console.log("🔥 FINAL isUserVerified:", isUserVerified);
+
+        if (!isUserVerified) {
+            console.log("🔥🔥🔥 OPENING VERIFY MODAL 🔥🔥🔥");
             document.getElementById("ordersCard").style.display = "none";
             document.getElementById("profileNotice").style.display = "flex";
             document.getElementById("verifyModal").style.display = "flex";
             document.body.classList.add("modal-open");
             initFilterButtons();
         } else {
+            console.log("🔥 User verified, showing dashboard");
             document.getElementById("profileNotice").style.display = "none";
             document.getElementById("verifyModal").style.display = "none";
             document.getElementById("ordersCard").style.display = "block";
@@ -169,19 +266,18 @@ document.addEventListener("DOMContentLoaded", async () => {
             const userPhoto = document.getElementById("userPhoto");
             if(userPhoto && user.photo) userPhoto.src = user.photo;
 
-            await loadUserStats();
             initFilterButtons();
             initDashboard();
         }
     } catch (err) {
-        console.error(err);
+        console.error("🔥 ERROR:", err);
         localStorage.removeItem("token");
         window.location.href = "login.html";
     }
 });
 
 /* =========================================
-   🔥 FIX 2: PLAN BADGE - BOTH PLAN SUPPORT
+   PLAN BADGE - BOTH PLAN SUPPORT
 ========================================= */
 
 function updatePlanBadge(plan) {
@@ -321,35 +417,27 @@ function getAllowedPlatforms(plan){
     console.log("🔥 getAllowedPlatforms input:", plan);
 
     if(plan.includes("all-in-one") || plan.includes("all in one")) {
-        console.log("🔥 Allowed: ALL");
         return PLATFORM_CONFIG.all;
     }
     if(plan.includes("food") && plan.includes("e-commerce") && plan.includes("grocery")) {
-        console.log("🔥 Allowed: ALL");
         return PLATFORM_CONFIG.all;
     }
     if(plan.includes("food") && plan.includes("e-commerce")) {
-        console.log("🔥 Allowed: FOOD + E-COMMERCE");
         return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.ecommerce];
     }
     if(plan.includes("grocery") && plan.includes("e-commerce")) {
-        console.log("🔥 Allowed: GROCERY + E-COMMERCE");
         return [...PLATFORM_CONFIG.grocery,...PLATFORM_CONFIG.ecommerce];
     }
     if(plan.includes("e-commerce") || plan.includes("ecommerce")) {
-        console.log("🔥 Allowed: E-COMMERCE");
         return PLATFORM_CONFIG.ecommerce;
     }
     if(plan.includes("both")) {
-        console.log("🔥 Allowed: BOTH - Food + Grocery");
         return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.grocery];
     }
     if(plan.includes("food")) {
-        console.log("🔥 Allowed: FOOD");
         return PLATFORM_CONFIG.food;
     }
     if(plan.includes("grocery")) {
-        console.log("🔥 Allowed: GROCERY");
         return PLATFORM_CONFIG.grocery;
     }
 
@@ -378,8 +466,6 @@ function getSubscriptionCategory(platform){
 function getUpgradeCategory(targetPlatform){
     const currentPlanLower = currentPlan? currentPlan.toLowerCase().trim() : "";
     const targetCategory = getSubscriptionCategory(targetPlatform);
-
-    console.log("🔥 Current Plan:", currentPlanLower, "| Target Platform:", targetPlatform, "| Target Category:", targetCategory);
 
     if(!currentPlanLower || currentPlanLower === 'none') {
         return targetCategory;
@@ -557,7 +643,6 @@ function initDashboard(){
     const allowedPlatforms = getAllowedPlatforms(currentPlan);
     const filterPlatforms = getPlatformsFromFilter(currentFilter);
     console.log("🔥 Allowed Platforms:", allowedPlatforms);
-    console.log("🔥 Filter Platforms:", filterPlatforms);
 
     let allOrders = [];
     for(let i=0; i<20; i++){
@@ -667,11 +752,15 @@ function initDashboard(){
     });
 }
 
-/* ================= ACCEPT ORDER ================= */
+/* ================= ACCEPT ORDER - STATS FIX ================= */
 
 async function acceptOrder(orderKM,profit,platform){
+    console.log("🔥 ACCEPT ORDER:", {orderKM, profit, platform});
+
     localStorage.setItem("currentOrderProfit", profit);
     localStorage.setItem("currentOrderPlatform", platform);
+
+    updateLocalStats(platform, "accept"); // 🔥 LOCAL STATS UPDATE
 
     try {
       const token = localStorage.getItem("token");
@@ -738,7 +827,7 @@ async function acceptOrder(orderKM,profit,platform){
     },()=>showToast("Allow location ❌","error"));
 }
 
-/* ================= ACTION ================= */
+/* ================= ACTION - STATS FIX ================= */
 
 function initActionFlow(){
     document.getElementById("pickupBtn").onclick = ()=>{
@@ -770,6 +859,10 @@ function initActionFlow(){
     document.getElementById("payBtn").onclick = async ()=>{
         const profit = parseInt(localStorage.getItem("currentOrderProfit") || "0");
         const platform = localStorage.getItem("currentOrderPlatform") || "";
+
+        console.log("🔥 PAY BUTTON: Profit:", profit, "Platform:", platform);
+
+        updateLocalStats(platform, "complete", profit); // 🔥 LOCAL STATS UPDATE
 
         try {
           const token = localStorage.getItem("token");
@@ -876,6 +969,7 @@ function initVerificationUI(){
             }
         };
 
+        // 🔥 FIX: Duplicate line hata di
         idNumberInput.oninput = (e) => {
             const type = idTypeSelect.value;
 
@@ -921,6 +1015,7 @@ async function verifyUser(){
     const previewImg = document.getElementById("preview");
     const photo = previewImg.src;
 
+    // Backend ke liye format convert karo
     if(idType === 'aadhaar') idType = 'Aadhar';
     if(idType === 'pan') idType = 'PAN';
 
@@ -949,6 +1044,7 @@ async function verifyUser(){
 
         setTimeout(() => {
             document.getElementById("verifyModal").style.display = "none";
+            document.body.classList.remove("modal-open");
             location.reload();
         }, 1000);
     } catch (err) {
@@ -964,5 +1060,6 @@ function openVerify(){
 function logout(){
     localStorage.removeItem("token");
     localStorage.removeItem("userId");
+    localStorage.removeItem("vitaranStats");
     window.location.href="login.html";
 }
