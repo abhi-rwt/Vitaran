@@ -37,7 +37,7 @@ async function getCachedUser() {
 }
 
 /* =========================================
-   🔥 NORMALIZE PLAN NAME - Strip duration + standardize format
+   NORMALIZE PLAN NAME - Strip duration + standardize format
 ========================================= */
 
 function normalizePlanName(planName) {
@@ -45,7 +45,7 @@ function normalizePlanName(planName) {
 
     let p = planName.trim().toLowerCase();
 
-    // Remove duration patterns: "1 Month", "3 Months", "1 Year", "1 Year" etc
+    // Remove duration patterns: "1 Month", "3 Months", "1 Year" etc
     p = p.replace(/\d+\s*(months?|years?)/gi, '').trim();
 
     // Handle variations of Food + Grocery / Both - ONLY if explicitly "both"
@@ -58,7 +58,6 @@ function normalizePlanName(planName) {
     if (p === 'e-commerce' || p === 'ecommerce') return 'e-commerce';
     if (p === 'food') return 'quick-commerce-food';
     if (p === 'grocery') return 'quick-commerce-grocery';
-    if (p === 'both') return 'both';
 
     return null;
 }
@@ -85,10 +84,12 @@ window.onclick = function(e) {
 function logout(){
     localStorage.removeItem("token");
     localStorage.removeItem("userId");
+    localStorage.removeItem("user");
+    localStorage.removeItem("userCacheTime");
     window.location.href="login.html";
 }
 
-// 🔥 DAYS LEFT CALCULATE KARO
+// DAYS LEFT CALCULATE KARO
 function getDaysRemaining(endDate) {
     const now = new Date();
     const end = new Date(endDate);
@@ -100,7 +101,7 @@ function getDaysRemaining(endDate) {
     return diffDays > 0? diffDays : 0;
 }
 
-// 🔥 PLAN MAPPING - SAHI DAYS + PRICE
+// PLAN MAPPING - SAHI DAYS + PRICE
 function getPlanInfo(planName, userApiData = null) {
     if(!planName || planName === 'none' || planName === '') return null;
 
@@ -130,23 +131,21 @@ function getPlanInfo(planName, userApiData = null) {
     const basePlanKey = normalizePlanName(planName);
 
     if(!basePlanKey ||!PLAN_PRICES[basePlanKey]) {
-        // console.log("🔥 Invalid plan name:", planName, "| Normalized:", basePlanKey);
         return null;
     }
 
     const planPrices = PLAN_PRICES[basePlanKey];
     let price = planPrices[duration + 'm'] || planPrices['1m'];
 
-    // 🔥 If API provides planPrice, use that instead (for "both" plan with combined price)
+    // If API provides planPrice, use that instead
     if(userApiData && userApiData.planPrice) {
         price = userApiData.planPrice;
-        // console.log("🔥 Using API planPrice:", price, "for plan:", basePlanKey);
     }
 
     const planDetails = PLAN_DATA[basePlanKey];
 
     return {
-    ...planDetails,
+       ...planDetails,
         validityDays,
         displayValidity,
         price: `₹${price}`,
@@ -154,7 +153,7 @@ function getPlanInfo(planName, userApiData = null) {
     };
 }
 
-// 🔥 User ke plans nikalne ke liye - FIX: Don't split "both" plans
+// User ke plans nikalne ke liye - FIX: Don't split "both" plans
 function getUserPlans(user) {
     if(user.plans && Array.isArray(user.plans) && user.plans.length > 0) {
         return user.plans;
@@ -169,7 +168,7 @@ function getUserPlans(user) {
     return [];
 }
 
-// 🔥 SAHI PRICES
+// SAHI PRICES
 const PLAN_PRICES = {
     'e-commerce': {
         '1m': 199,
@@ -265,6 +264,66 @@ function goToUpgrade() {
     window.location.href = 'subscription.html';
 }
 
+// CREATE PLAN CARD - Separate for each subscription
+function createPlanCard(plan, price, validity, startDate, endDate) {
+    const planInfo = getPlanInfo(plan, { planPrice: price });
+    if(!planInfo) {
+        return `
+            <div class="current-plan-card">
+                <h2 style="color:#ff3d00;">Unknown Plan: ${plan}</h2>
+                <p class="plan-status error">Contact support - Invalid plan</p>
+            </div>
+        `;
+    }
+
+    const start = startDate? new Date(startDate).toLocaleDateString('en-IN') : 'N/A';
+    const end = endDate? new Date(endDate).toLocaleDateString('en-IN') : 'N/A';
+    const displayPrice = price || planInfo.price.replace('₹', '') || 'N/A';
+    const displayValidity = validity || planInfo.displayValidity || 'N/A';
+
+    const endDateObj = endDate? new Date(endDate) : null;
+    const daysLeft = endDateObj? getDaysRemaining(endDateObj) : 'N/A';
+
+    return `
+        <div class="current-plan-card">
+            <div class="plan-header">
+                <h2>${planInfo.name}</h2>
+                <div class="plan-price">₹${displayPrice}</div>
+            </div>
+
+            <div class="plan-details">
+                <div class="detail-row">
+                    <span>Validity:</span>
+                    <strong>${displayValidity}</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Started:</span>
+                    <strong>${start}</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Expires:</span>
+                    <strong>${end}</strong>
+                </div>
+                <div class="detail-row">
+                    <span>Days Left:</span>
+                    <strong style="color: ${typeof daysLeft === 'number' && daysLeft < 7? '#ff3d00' : '#00aa00'}">${daysLeft} days</strong>
+                </div>
+            </div>
+
+            <div class="plan-features">
+                <h3>Features</h3>
+                <ul>
+                    ${planInfo.features.map(f => `<li>${f}</li>`).join('')}
+                </ul>
+            </div>
+
+            <div class="plan-actions">
+                <button class="upgrade-btn" onclick="goToUpgrade()">Upgrade Plan</button>
+            </div>
+        </div>
+    `;
+}
+
 // Load Plan Data
 document.addEventListener("DOMContentLoaded", async () => {
     if(localStorage.getItem('darkMode') === 'true') {
@@ -287,131 +346,48 @@ document.addEventListener("DOMContentLoaded", async () => {
             <div class="skeleton-text"></div>
             <div class="skeleton-text short"></div>
         </div>
-        <div class="current-plan-card skeleton">
-            <div class="skeleton-title"></div>
-            <div class="skeleton-text"></div>
-            <div class="skeleton-text short"></div>
-        </div>
     `;
 
     try {
         const user = await getCachedUser();
-        // console.log("🔥 FULL USER DATA:", user);
 
-        const plansContainer = document.getElementById('plansContainer');
         plansContainer.innerHTML = '';
 
-        const userPlans = getUserPlans(user);
-
-        if(userPlans.length === 0) {
+        // Check if user has subscriptions array - show separate cards
+        if (user.subscriptions && user.subscriptions.length > 0) {
+            user.subscriptions.forEach(sub => {
+                const card = createPlanCard(sub.plan, sub.price, sub.validity, sub.startedOn, sub.expiresOn);
+                plansContainer.innerHTML += card;
+            });
+        } else if (user.plan && user.plan!== 'none') {
+            // Single plan - show only one card
+            const card = createPlanCard(user.plan, user.planPrice, user.validity, user.startedOn, user.expiresOn);
+            plansContainer.innerHTML += card;
+        } else {
+            // No plan
             plansContainer.innerHTML = `
                 <div class="current-plan-card">
                     <h2>No Active Plan</h2>
                     <p class="plan-status error">Please purchase a plan</p>
                 </div>
             `;
-            return;
         }
-
-        userPlans.forEach((planName, index) => {
-            const planInfo = getPlanInfo(planName, user);
-
-            if(!planInfo) {
-                plansContainer.innerHTML += `
-                    <div class="current-plan-card">
-                        <h2 style="color:#ff3d00;">Unknown Plan: ${planName}</h2>
-                        <p class="plan-status error">Contact support - Invalid plan</p>
-                    </div>
-                `;
-                return;
-            }
-
-            // 🔥 Use API data for dates if available
-            let startDate = new Date();
-            let endDate = new Date();
-
-            // Prefer API startedOn/expiresOn over planStartDates array
-            if(user.startedOn) {
-                startDate = new Date(user.startedOn);
-            } else if(user.planStartDates?.[index]) {
-                startDate = new Date(user.planStartDates[index]);
-            }
-
-            if(user.expiresOn) {
-                endDate = new Date(user.expiresOn);
-            } else if(user.planExpiryDates?.[index]) {
-                endDate = new Date(user.planExpiryDates[index]);
-            } else {
-                // Calculate endDate if not provided
-                endDate = new Date(startDate);
-                if(planInfo.duration >= 12) {
-                    endDate.setFullYear(endDate.getFullYear() + Math.floor(planInfo.duration / 12));
-                } else {
-                    endDate.setMonth(endDate.getMonth() + planInfo.duration);
-                }
-            }
-
-            // 🔥 DAYS LEFT CALCULATE
-            const daysLeft = getDaysRemaining(endDate);
-            const daysLeftText = daysLeft > 0? `${daysLeft} days left` : 'Expired';
-            const daysLeftColor = daysLeft > 7? '#00a65a' : daysLeft > 0? '#ff9800' : '#ff3d00';
-
-// console.log("🔥 Rendering plan:", planName, "| Normalized:", normalizePlanName(planName));
-
-            const planCard = `
-                <div class="current-plan-card">
-                    <h2>${planInfo.name}</h2>
-                    <p class="plan-status" style="color:${daysLeftColor};font-weight:700;">
-                        ${daysLeft > 0? 'Active' : 'Expired'} • ${daysLeftText}
-                    </p>
-
-                    <div class="plan-details">
-                        <div class="plan-detail">
-                            <span>Plan Price</span>
-                            <strong>${planInfo.price}</strong>
-                        </div>
-                        <div class="plan-detail">
-                            <span>Validity</span>
-                            <strong>${planInfo.displayValidity}</strong>
-                        </div>
-                        <div class="plan-detail">
-                            <span>Started On</span>
-                            <strong>${startDate.toLocaleDateString('en-IN')}</strong>
-                        </div>
-                        <div class="plan-detail">
-                            <span>Expires On</span>
-                            <strong>${endDate.toLocaleDateString('en-IN')}</strong>
-                        </div>
-                    </div>
-
-                    <div class="features-list">
-                        <h3>Plan Features</h3>
-                        ${planInfo.features.map(f => `
-                            <div class="feature-item">
-                                <div class="feature-icon">✓</div>
-                                <span>${f}</span>
-                            </div>
-                        `).join('')}
-                    </div>
-                </div>
-            `;
-            plansContainer.innerHTML += planCard;
-        });
 
         const userPhoto = document.getElementById("userPhoto");
         if(userPhoto && user.photo) userPhoto.src = user.photo;
 
     } catch (err) {
-        console.error(err);
+        console.error('Plan page error:', err);
         document.getElementById('plansContainer').innerHTML = `
             <div class="current-plan-card">
                 <h2>Error loading plans</h2>
-                <p class="plan-status error">Please try again</p>
+                <p class="plan-status error">Redirecting to dashboard...</p>
             </div>
         `;
+        setTimeout(() => {
+            window.location.href = '/dashboard.html';
+        }, 2000);
     }
-});c o n s o l e . t i m e E n d ( ' P a g e L o a d ' ) ; 
- 
- c o n s o l e . t i m e E n d ( ' P a g e L o a d ' ) ; 
- 
- 
+});
+
+console.timeEnd('PageLoad');
