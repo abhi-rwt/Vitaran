@@ -67,7 +67,7 @@ function getDaysRemaining(endDate) {
 }
 
 // 🔥 PLAN MAPPING - SAHI DAYS + PRICE
-function getPlanInfo(planName) {
+function getPlanInfo(planName, userApiData = null) {
     if(!planName || planName === 'none' || planName === '') return null;
 
     let originalPlanName = planName.trim();
@@ -101,7 +101,13 @@ function getPlanInfo(planName) {
     }
 
     const planPrices = PLAN_PRICES[basePlanKey];
-    const price = planPrices[duration + 'm'] || planPrices['1m'];
+    let price = planPrices[duration + 'm'] || planPrices['1m'];
+
+    // 🔥 If API provides planPrice, use that instead (for "both" plan with combined price)
+    if(userApiData && userApiData.planPrice) {
+        price = userApiData.planPrice;
+        console.log("🔥 Using API planPrice:", price, "for plan:", basePlanKey);
+    }
 
     const planDetails = PLAN_DATA[basePlanKey];
 
@@ -114,7 +120,7 @@ function getPlanInfo(planName) {
     };
 }
 
-// 🔥 User ke plans nikalne ke liye
+// 🔥 User ke plans nikalne ke liye - FIX: Don't split "both" plans
 function getUserPlans(user) {
     if(user.plans && Array.isArray(user.plans) && user.plans.length > 0) {
         return user.plans;
@@ -123,12 +129,7 @@ function getUserPlans(user) {
         return user.plan.split(',').map(p => p.trim());
     }
     if(user.plan) {
-        const normalized = normalizePlanName(user.plan);
-        // If it's "both", split into individual plans; otherwise return as-is
-        if(normalized === 'both') {
-            const duration = user.plan.match(/\d+\s*month|\d+\s*year/i)?.[0] || '3 Month';
-            return [`Food ${duration}`, `Grocery ${duration}`];
-        }
+        // Return plan as-is - don't split "both" into 2 cards
         return [user.plan];
     }
     return [];
@@ -272,7 +273,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         userPlans.forEach((planName, index) => {
-            const planInfo = getPlanInfo(planName);
+            const planInfo = getPlanInfo(planName, user);
 
             if(!planInfo) {
                 plansContainer.innerHTML += `
@@ -284,21 +285,37 @@ document.addEventListener("DOMContentLoaded", async () => {
                 return;
             }
 
-            // 🔥 START DATE
-            const startDate = user.planStartDates?.[index]? new Date(user.planStartDates[index]) : new Date();
+            // 🔥 Use API data for dates if available
+            let startDate = new Date();
+            let endDate = new Date();
 
-            // 🔥 END DATE - CALENDAR SE CALCULATE KARO, BACKEND IGNORE KARO
-            const endDate = new Date(startDate);
-            if(planInfo.duration >= 12) {
-                endDate.setFullYear(endDate.getFullYear() + Math.floor(planInfo.duration / 12));
+            // Prefer API startedOn/expiresOn over planStartDates array
+            if(user.startedOn) {
+                startDate = new Date(user.startedOn);
+            } else if(user.planStartDates?.[index]) {
+                startDate = new Date(user.planStartDates[index]);
+            }
+
+            if(user.expiresOn) {
+                endDate = new Date(user.expiresOn);
+            } else if(user.planExpiryDates?.[index]) {
+                endDate = new Date(user.planExpiryDates[index]);
             } else {
-                endDate.setMonth(endDate.getMonth() + planInfo.duration);
+                // Calculate endDate if not provided
+                endDate = new Date(startDate);
+                if(planInfo.duration >= 12) {
+                    endDate.setFullYear(endDate.getFullYear() + Math.floor(planInfo.duration / 12));
+                } else {
+                    endDate.setMonth(endDate.getMonth() + planInfo.duration);
+                }
             }
 
             // 🔥 DAYS LEFT CALCULATE
             const daysLeft = getDaysRemaining(endDate);
             const daysLeftText = daysLeft > 0? `${daysLeft} days left` : 'Expired';
             const daysLeftColor = daysLeft > 7? '#00a65a' : daysLeft > 0? '#ff9800' : '#ff3d00';
+
+            console.log("🔥 Rendering plan:", planName, "| Normalized:", normalizePlanName(planName));
 
             const planCard = `
                 <div class="current-plan-card">
