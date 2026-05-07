@@ -15,11 +15,8 @@ function normalizePlanName(planName) {
     // Remove duration patterns: "1 Month", "3 Months", "1 Year", "1 Year" etc
     p = p.replace(/\d+\s*(months?|years?)/gi, '').trim();
 
-    // Handle variations of Food + Grocery / Both
-    if (p.includes('food') && p.includes('grocery')) {
-        return 'both';
-    }
-    if (p === 'both' || p === 'quick commerce') {
+    // Handle variations of Food + Grocery / Both - ONLY if explicitly "both"
+    if (p === 'both' || p === 'quick commerce' || p === 'food + grocery') {
         return 'both';
     }
 
@@ -48,14 +45,22 @@ function formatDate(dateStr) {
 // BUG 3 FIX: Support multiple separate plans (don't auto-merge)
 // BUG 4 FIX: Only show All-in-One if user.plan === "all-in-one", not auto-merge
 function showCurrentPlan(user) {
+    console.log('Plan from API:', user.plan);
+    console.log('Subscriptions array:', user.subscriptions);
+    console.log('Plans array:', user.plans);
+
     const container = document.querySelector('.subscription-box');
     const normalized = normalizePlanName(user.plan);
 
-    // 🔥 BUG 3 FIX: Check if backend sends plans array
+    // 🔥 Check if backend sends subscriptions or plans array
     let plansToShow = [];
     
-    if (Array.isArray(user.plans) && user.plans.length > 0) {
-        // Backend supports multiple plans - show each separately
+    if (Array.isArray(user.subscriptions) && user.subscriptions.length > 0) {
+        // Backend sends subscriptions array - show each separately
+        console.log("🔥 User has multiple subscriptions array:", user.subscriptions);
+        plansToShow = user.subscriptions;
+    } else if (Array.isArray(user.plans) && user.plans.length > 0) {
+        // Backend sends plans array - show each separately
         console.log("🔥 User has multiple plans array:", user.plans);
         plansToShow = user.plans;
     } else if (user.plan && user.plan !== 'none') {
@@ -309,6 +314,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         
         const data = await response.json();
+        console.log('API Response:', data);
 
         const allowUpgrade = localStorage.getItem("allowUpgrade");
 

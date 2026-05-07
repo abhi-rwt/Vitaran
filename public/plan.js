@@ -11,11 +11,8 @@ function normalizePlanName(planName) {
     // Remove duration patterns: "1 Month", "3 Months", "1 Year", "1 Year" etc
     p = p.replace(/\d+\s*(months?|years?)/gi, '').trim();
 
-    // Handle variations of Food + Grocery / Both
-    if (p.includes('food') && p.includes('grocery')) {
-        return 'both';
-    }
-    if (p === 'both' || p === 'quick commerce') {
+    // Handle variations of Food + Grocery / Both - ONLY if explicitly "both"
+    if (p === 'both' || p === 'quick commerce' || p === 'food + grocery') {
         return 'both';
     }
 
