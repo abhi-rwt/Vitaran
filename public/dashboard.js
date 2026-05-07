@@ -1,9 +1,9 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.9
- * FIX: Dashboard Stats calculated from orders locally
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V7.0
+ * FIX: Stats start at 0, Both plan fixed, No dummy orders
  ************************************************/
 
-console.log("🔥🔥🔥 JS FILE V6.9 LOADED 🔥🔥🔥");
+console.log("🔥🔥🔥 JS FILE V7.0 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -13,10 +13,10 @@ let markers = [];
 let routeLine;
 let currentStep = "pickup";
 let activeToast = null;
-let allGeneratedOrders = []; // 🔥 SAB ORDERS YAHAN STORE HONGE
+let allGeneratedOrders = []; // 🔥 REAL ORDERS ONLY - NO DUMMY
 
 /* =========================================
-   🔥 3-DASH MENU + DARK MODE SYSTEM
+   3-DASH MENU + DARK MODE SYSTEM
 ========================================= */
 
 function toggleMenu() {
@@ -40,7 +40,7 @@ window.onclick = function(e) {
 }
 
 /* =========================================
-   🔥 STATS SYSTEM - LOCAL CALCULATION FIX
+   🔥 STATS SYSTEM - STARTS AT 0 FOR NEW USERS
 ========================================= */
 
 let statsByCategory = {
@@ -50,9 +50,8 @@ let statsByCategory = {
   grocery: { totalOrders: 0, active: 0, completed: 0, earnings: 0 }
 };
 
-// 🔥 STATS LOCAL CALCULATE KARO - BACKEND IGNORE
+// 🔥 STATS LOCAL CALCULATE KARO
 function calculateStatsFromOrders() {
-    // Reset all stats
     Object.keys(statsByCategory).forEach(key => {
         statsByCategory[key] = { totalOrders: 0, active: 0, completed: 0, earnings: 0 };
     });
@@ -69,7 +68,6 @@ function calculateStatsFromOrders() {
             category = 'grocery';
         }
 
-        // All category
         statsByCategory.all.totalOrders++;
         if(order.status === 'completed') {
             statsByCategory.all.completed++;
@@ -78,7 +76,6 @@ function calculateStatsFromOrders() {
             statsByCategory.all.active++;
         }
 
-        // Specific category
         if(category!== 'all') {
             statsByCategory[category].totalOrders++;
             if(order.status === 'completed') {
@@ -111,9 +108,9 @@ function updateStatsUI(){
     if(titleEl) titleEl.innerText = titles[currentStatsFilter] || "Dashboard Stats";
 }
 
-// 🔥 MAIN INIT - FIXED WITH DEBUG
+// 🔥 MAIN INIT
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("🔥 Dashboard JS V6.9 DOM Loaded");
+    console.log("🔥 Dashboard JS V7.0 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -171,6 +168,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             initFilterButtons();
             initDashboard();
+            calculateStatsFromOrders();
         }
     } catch (err) {
         console.error(err);
@@ -208,7 +206,7 @@ function updatePlanBadge(plan) {
 }
 
 /* =========================================
-   🔥 STATS FILTER INIT - DROPDOWN WORK KAREGA
+   STATS FILTER INIT
 ========================================= */
 
 function initStatsFilter(){
@@ -430,7 +428,7 @@ function renderSubFilters() {
   subPlanRow.innerHTML = html;
 }
 
-/* ================= FILTER BUTTONS INIT ================= */
+/* ================= FILTER BUTTONS INIT - FIXED BOTH ================= */
 
 function initFilterButtons(){
     const mainBtns = document.querySelectorAll('.main-plans.filter-btn');
@@ -439,6 +437,7 @@ function initFilterButtons(){
     const planLower = currentPlan? currentPlan.toLowerCase() : "";
     console.log("🔥 initFilterButtons planLower:", planLower);
 
+    // 🔥 FIX: BOTH PLAN KA DEFAULT FILTER BOTH HI HOGA
     if(planLower.includes("all-in-one") || planLower.includes("all in one")){
         currentFilter = "All-in-One";
     } else if(planLower.includes("food") && planLower.includes("e-commerce")) {
@@ -452,7 +451,7 @@ function initFilterButtons(){
         setTimeout(() => {
             subPlanRow.style.display = "flex";
             renderSubFilters();
-            currentFilter = "Food";
+            currentFilter = "Both"; // 🔥 BOTH HI DEFAULT
             updateFilterUI();
             initDashboard();
         }, 100);
@@ -510,7 +509,7 @@ function updateFilterUI(){
     });
 }
 
-/* ================= DASHBOARD - FIXED V6.9 ================= */
+/* ================= DASHBOARD - FIXED V7.0 ================= */
 
 function initDashboard(){
     const tbody = document.getElementById("ordersTableBody");
@@ -524,54 +523,23 @@ function initDashboard(){
     console.log("🔥 Allowed Platforms:", allowedPlatforms);
     console.log("🔥 Filter Platforms:", filterPlatforms);
 
-    // 🔥 FIX: Har baar fresh orders banao aur status set karo
-    allGeneratedOrders = [];
-    for(let i=0; i<20; i++){
-        const allPlatforms = PLATFORM_CONFIG.all;
-        const name = allPlatforms[Math.floor(Math.random()*allPlatforms.length)];
-        const profit = Math.floor(Math.random()*90 + 10);
-        const km = getSmartKM(name);
-        // 🔥 Random status: 70% pending, 20% completed, 10% active
-        const rand = Math.random();
-        const status = rand > 0.9? 'active' : rand > 0.7? 'completed' : 'pending';
-
-        allGeneratedOrders.push({
-            platform: name,
-            id: Math.floor(Math.random()*9000),
-            amount: Math.floor(Math.random()*800 + 100),
-            km: km,
-            profit: profit,
-            isAllowed: allowedPlatforms.includes(name),
-            status: status
-        });
+    // 🔥 FIX: NEW USER KE LIYE 0 ORDERS. SIRF REAL ORDERS DIKHAO
+    // Agar allGeneratedOrders khali hai to orders bhi khali
+    if(allGeneratedOrders.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" style="text-align:center;padding:40px;">
+                    <h3>No orders yet</h3>
+                    <p>Orders will appear here when available</p>
+                </td>
+            </tr>
+        `;
+        calculateStatsFromOrders();
+        return;
     }
 
     // 🔥 FILTER: Sirf current filter ke orders dikhao
     let orders = allGeneratedOrders.filter(o => filterPlatforms.includes(o.platform));
-
-    // Agar filter ke baad 0 hai to random se bharo
-    if(orders.length === 0 && filterPlatforms.length > 0) {
-        for(let i=0; i<8; i++){
-            const name = filterPlatforms[Math.floor(Math.random()*filterPlatforms.length)];
-            const profit = Math.floor(Math.random()*90 + 10);
-            const km = getSmartKM(name);
-            const rand = Math.random();
-            const status = rand > 0.9? 'active' : rand > 0.7? 'completed' : 'pending';
-
-            const newOrder = {
-                platform: name,
-                id: Math.floor(Math.random()*9000),
-                amount: Math.floor(Math.random()*800 + 100),
-                km: km,
-                profit: profit,
-                isAllowed: allowedPlatforms.includes(name),
-                status: status
-            };
-            orders.push(newOrder);
-            allGeneratedOrders.push(newOrder);
-        }
-    }
-
     orders.sort((a,b)=>b.profit - a.profit);
 
     console.log(`🔥 Showing ${orders.length} orders for ${currentFilter}`);
@@ -644,7 +612,7 @@ function initDashboard(){
         tbody.appendChild(tr);
     });
 
-    calculateStatsFromOrders(); // 🔥 STATS UPDATE KARO
+    calculateStatsFromOrders();
 }
 
 /* ================= ACCEPT ORDER ================= */
@@ -653,7 +621,6 @@ async function acceptOrder(orderKM,profit,platform,orderId){
     localStorage.setItem("currentOrderProfit", profit);
     localStorage.setItem("currentOrderPlatform", platform);
 
-    // 🔥 ORDER KO ACTIVE MARK KARO
     const order = allGeneratedOrders.find(o => o.id === orderId);
     if(order) {
         order.status = 'active';
@@ -758,7 +725,6 @@ function initActionFlow(){
         const profit = parseInt(localStorage.getItem("currentOrderProfit") || "0");
         const platform = localStorage.getItem("currentOrderPlatform") || "";
 
-        // 🔥 ORDER KO COMPLETED MARK KARO
         const order = allGeneratedOrders.find(o => o.platform === platform && o.profit === profit && o.status === 'active');
         if(order) {
             order.status = 'completed';
