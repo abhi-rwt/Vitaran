@@ -3,56 +3,137 @@
  * NUCLEAR FIX: Clear stale data + Force E-Commerce
  ************************************************/
 
-document.addEventListener("DOMContentLoaded", async () => {
-  const token = localStorage.getItem("token");
-  const allowUpgrade = localStorage.getItem("allowUpgrade");
-  
-  // 🔥 NUCLEAR FIX 1: Agar upgrade nahi hai to sab localStorage clear karo
-  if (allowUpgrade !== 'true') {
-    localStorage.removeItem("upgradeTarget");
-    localStorage.removeItem("allowUpgrade");
-  }
+/* =========================================
+   🔥 NORMALIZE PLAN NAME - Strip duration + standardize format
+========================================= */
 
-  // Logged in user with plan ko dashboard bhejo
-  if (token && allowUpgrade !== 'true') {
-    try {
-      const res = await fetch("/api/auth/me", {
-        method: "POST",
-        headers: { "Content-Type":"application/json" },
-        body: JSON.stringify({ token })
-      });
-      const data = await res.json();
-      
-      if (data.success && data.user.plan) {
-        window.location.replace("dashboard.html");
-        return;
-      }
-    } catch (err) {
-      console.log("Subscription guard error:", err);
+function normalizePlanName(planName) {
+    if (!planName || planName === 'none' || planName === '') return null;
+
+    let p = planName.trim().toLowerCase();
+
+    // Remove duration patterns: "1 Month", "3 Months", "1 Year", "1 Year" etc
+    p = p.replace(/\d+\s*(months?|years?)/gi, '').trim();
+
+    // Handle variations of Food + Grocery / Both
+    if (p.includes('food') && p.includes('grocery')) {
+        return 'both';
     }
-  }
-  
-  document.body.style.display = "block";
-  
-  const urlParams = new URLSearchParams(window.location.search);
-  const tabParam = urlParams.get('tab');
-  
-  console.log("🔥 FINAL CHECK | Tab:", tabParam, "| Upgrade:", allowUpgrade);
-  
-  // 🔥 NUCLEAR FIX 2: Sirf upgrade flow mein Quick Commerce kholo
-  if(allowUpgrade === 'true' && tabParam === 'food') {
-    showQuick();
-    showFood();
-  } else if(allowUpgrade === 'true' && tabParam === 'grocery') {
-    showQuick();
-    showGrocery();
-  } else if(allowUpgrade === 'true' && tabParam === 'all') {
-    showAll();
-  } else {
-    // 🔥 HARD DEFAULT: Har halat mein E-Commerce
-    showEcom();
-  }
-});
+    if (p === 'both' || p === 'quick commerce') {
+        return 'both';
+    }
+
+    // Handle exact matches
+    if (p === 'all-in-one' || p === 'all in one') return 'all-in-one';
+    if (p === 'e-commerce' || p === 'ecommerce') return 'e-commerce';
+    if (p === 'food') return 'quick-commerce-food';
+    if (p === 'grocery') return 'quick-commerce-grocery';
+    if (p === 'both') return 'both';
+
+    return null;
+}
+
+// 🔥 Format date to DD/MM/YYYY
+function formatDate(dateStr) {
+    if (!dateStr) return 'N/A';
+    try {
+        const date = new Date(dateStr);
+        return date.toLocaleDateString('en-IN'); // DD/MM/YYYY format
+    } catch (err) {
+        return 'N/A';
+    }
+}
+
+// 🔥 Show current plan details for active users
+function showCurrentPlan(user) {
+    const container = document.querySelector('.subscription-box');
+    const normalized = normalizePlanName(user.plan);
+
+    let planDisplayName = 'Unknown Plan';
+    let features = [];
+
+    if (normalized === 'both') {
+        planDisplayName = 'Food + Grocery Plan';
+        features = [
+            'Swiggy Orders', 'Zomato Orders',
+            'Zepto Orders', 'Instamart Orders', 'Blinkit Orders',
+            'Unlimited Deliveries', 'Profitable Order Highlighted'
+        ];
+    } else if (normalized === 'all-in-one') {
+        planDisplayName = 'All-in-One Plan';
+        features = [
+            'Amazon Orders', 'Flipkart Orders', 'Meesho Orders', 'Myntra Orders',
+            'Swiggy Orders', 'Zomato Orders', 'Zepto Orders', 'Instamart Orders', 'Blinkit Orders',
+            'Unlimited Deliveries', 'Profitable Order Highlighted'
+        ];
+    } else if (normalized === 'e-commerce') {
+        planDisplayName = 'E-Commerce Plan';
+        features = [
+            'Amazon Orders', 'Flipkart Orders', 'Meesho Orders', 'Myntra Orders',
+            'Unlimited Deliveries', 'Profitable Order Highlighted'
+        ];
+    } else if (normalized === 'quick-commerce-food') {
+        planDisplayName = 'Food Delivery Plan';
+        features = [
+            'Swiggy Orders', 'Zomato Orders',
+            'Unlimited Deliveries', 'Profitable Order Highlighted'
+        ];
+    } else if (normalized === 'quick-commerce-grocery') {
+        planDisplayName = 'Grocery Delivery Plan';
+        features = [
+            'Zepto Orders', 'Instamart Orders', 'Blinkit Orders',
+            'Unlimited Deliveries', 'Profitable Order Highlighted'
+        ];
+    }
+
+    container.innerHTML = `
+        <img src="/logos/logo.png" class="main-logo" alt="Logo">
+        <div class="auth-title">Your Current Plan</div>
+
+        <div class="current-plan-display">
+            <div class="plan-card active-plan">
+                <div class="plan-title">
+                    <span class="plan-name">${planDisplayName}</span>
+                </div>
+
+                <div class="plan-price">₹${user.planPrice || 'N/A'}</div>
+
+                <div class="plan-details">
+                    <div class="plan-detail">
+                        <span>Validity</span>
+                        <strong>${user.validity || 'N/A'}</strong>
+                    </div>
+                    <div class="plan-detail">
+                        <span>Started On</span>
+                        <strong>${formatDate(user.startedOn)}</strong>
+                    </div>
+                    <div class="plan-detail">
+                        <span>Expires On</span>
+                        <strong>${formatDate(user.expiresOn)}</strong>
+                    </div>
+                </div>
+
+                <div class="plan-features">
+                    <ul>
+                        ${features.map(f => `<li>${f}</li>`).join('')}
+                    </ul>
+                </div>
+
+                <div class="plan-actions">
+                    <button class="subscribe-btn" onclick="window.location.href='dashboard.html'">Go to Dashboard</button>
+                    <button class="upgrade-btn" onclick="upgradePlan()">Upgrade Plan</button>
+                </div>
+            </div>
+        </div>
+    `;
+
+    console.log("🔥 Showing current plan:", user.plan, "| Normalized:", normalized);
+}
+
+function upgradePlan() {
+    localStorage.setItem("allowUpgrade", "true");
+    window.location.href = 'subscription.html';
+}
 
 function showEcom() {
   document.getElementById('ecomPlans').style.display = 'block';
@@ -173,3 +254,57 @@ async function buyPlan(plan, amount){
     alert("Something went wrong");
   }
 }
+
+// 🔥 DOMContentLoaded: Check for active plan and show current plan details
+document.addEventListener("DOMContentLoaded", async () => {
+  const token = localStorage.getItem("token");
+  const allowUpgrade = localStorage.getItem("allowUpgrade");
+
+  // 🔥 NUCLEAR FIX 1: Agar upgrade nahi hai to sab localStorage clear karo
+  if (allowUpgrade !== 'true') {
+    localStorage.removeItem("upgradeTarget");
+    localStorage.removeItem("allowUpgrade");
+  }
+
+  // 🔥 Check if user has active plan - show current plan instead of purchase options
+  if (token && allowUpgrade !== 'true') {
+    try {
+      const res = await fetch("/api/auth/me", {
+        method: "POST",
+        headers: { "Content-Type":"application/json" },
+        body: JSON.stringify({ token })
+      });
+      const data = await res.json();
+
+      if (data.success && data.user.plan && data.user.plan !== 'none') {
+        console.log("🔥 User has active plan:", data.user.plan);
+        showCurrentPlan(data.user);
+        return; // Don't show purchase options
+      }
+    } catch (err) {
+      console.log("Subscription guard error:", err);
+    }
+  }
+
+  // 🔥 Continue with purchase flow if no active plan or upgrade mode
+  document.body.style.display = "block";
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const tabParam = urlParams.get('tab');
+
+  console.log("🔥 FINAL CHECK | Tab:", tabParam, "| Upgrade:", allowUpgrade);
+
+  // 🔥 NUCLEAR FIX 2: Sirf upgrade flow mein Quick Commerce kholo
+  if(allowUpgrade === 'true' && tabParam === 'food') {
+    showQuick();
+    showFood();
+  } else if(allowUpgrade === 'true' && tabParam === 'grocery') {
+    showQuick();
+    showGrocery();
+  } else if(allowUpgrade === 'true' && tabParam === 'all') {
+    showAll();
+  } else {
+    // 🔥 HARD DEFAULT: Har halat mein E-Commerce
+    showEcom();
+  }
+});
