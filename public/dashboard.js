@@ -1,12 +1,12 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.9
- * FIX: Stats category update + Both plan default + Function order fixed
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V7.0
+ * FIX: Auto popup for new users + Plan select in verification
  ************************************************/
 
 console.time('PageLoad');
 
 // Remove console.logs for production
-// console.log("🔥🔥🔥 JS FILE V6.9 LOADED 🔥🔥🔥");
+// console.log("🔥🔥🔥 JS FILE V7.0 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -93,14 +93,12 @@ let statsByCategory = {
 
 function saveLocalStats() {
   if (!currentUserId) {
-    // console.log("🔥 saveLocalStats: No userId available");
     return;
   }
 
   try {
     localStorage.setItem(`statsByCategory_${currentUserId}`, JSON.stringify(statsByCategory));
     localStorage.setItem(`stats_${currentUserId}`, JSON.stringify(stats));
-    // console.log("🔥 Saved user-specific stats for user", currentUserId, ":", statsByCategory);
   } catch (err) {
     // console.log("🔥 saveLocalStats error:", err);
   }
@@ -108,32 +106,24 @@ function saveLocalStats() {
 
 function loadUserLockState() {
   if (!currentUserId) {
-    // console.log("🔥 loadUserLockState: No userId available yet");
     return;
   }
 
-  // 🔥 BUG 2 FIX: Load user-specific lock state
   lastDelivered = localStorage.getItem(`lastDelivered_${currentUserId}`) || "none";
-  // console.log("🔥 Loaded user-specific lock state for user", currentUserId, ":", lastDelivered);
 }
 
 function loadDutyStatus() {
   if (!currentUserId) {
-    // console.log("🔥 loadDutyStatus: No userId available yet");
     return;
   }
 
-  // 🔥 BUG 5 FIX: Load user-specific duty status
   dutyStatus = localStorage.getItem(`dutyStatus_${currentUserId}`) || 'off';
-  // console.log("🔥 Loaded duty status for user", currentUserId, ":", dutyStatus);
   updateDutyButton();
 }
 
 function toggleDutyStatus() {
-  // 🔥 BUG 5 FIX: Toggle on/off duty with user-specific storage
-  dutyStatus = dutyStatus === 'on' ? 'off' : 'on';
+  dutyStatus = dutyStatus === 'on'? 'off' : 'on';
   localStorage.setItem(`dutyStatus_${currentUserId}`, dutyStatus);
-  // console.log("🔥 Duty status toggled to:", dutyStatus);
   updateDutyButton();
   updateOrdersVisibility();
 }
@@ -141,7 +131,7 @@ function toggleDutyStatus() {
 function updateDutyButton() {
   const btn = document.getElementById('dutyToggleBtn');
   if (!btn) return;
-  
+
   if (dutyStatus === 'on') {
     btn.innerHTML = '🟢 On Duty';
     btn.classList.add('on-duty');
@@ -154,7 +144,7 @@ function updateDutyButton() {
 function updateOrdersVisibility() {
   const ordersCard = document.getElementById('ordersCard');
   const offDutyMsg = document.getElementById('offDutyMessage');
-  
+
   if (dutyStatus === 'off') {
     if (ordersCard) ordersCard.style.display = 'none';
     if (offDutyMsg) offDutyMsg.style.display = 'block';
@@ -166,7 +156,6 @@ function updateOrdersVisibility() {
 
 async function loadUserStats() {
   if (!currentUserId) {
-    // console.log("🔥 loadUserStats: No userId available yet");
     return;
   }
 
@@ -194,7 +183,6 @@ async function loadUserStats() {
   }
 
   stats = statsByCategory.all || stats;
-  // console.log("🔥 Loaded user-specific stats for user", currentUserId, ":", statsByCategory);
   updateStatsUI();
 }
 
@@ -227,9 +215,28 @@ function updateStatsUI(){
     if (statsElements.title) statsElements.title.textContent = titles[currentStatsFilter] || "Dashboard Stats";
 }
 
-// 🔥 MAIN INIT - FIXED WITH DEBUG
+/* =========================================
+   🔥 NEW: CHECK AND SHOW VERIFY POPUP
+========================================= */
+
+function checkAndShowVerifyPopup(user) {
+    const hasPlan = user.plan && user.plan!== 'none' && user.plan!== '';
+    const isVerified = user.isVerified || user.profileCompleted;
+
+    console.log("🔥 User Plan:", user.plan, "| Has Plan:", hasPlan, "| Is Verified:", isVerified);
+
+    if (!hasPlan ||!isVerified) {
+        console.log("🔥 User needs verification - showing popup");
+        setTimeout(() => {
+            document.getElementById('verifyModal').style.display = 'flex';
+            document.body.classList.add('modal-open');
+        }, 500);
+    }
+}
+
+// 🔥 MAIN INIT - FIXED WITH POPUP
 document.addEventListener("DOMContentLoaded", async () => {
-    // console.log("🔥 Dashboard JS V6.9 DOM Loaded");
+    // console.log("🔥 Dashboard JS V7.0 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -251,45 +258,27 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     try {
         const user = await getCachedUser();
-        // console.log("🔥 User Plan from API:", user.plan);
+        console.log("🔥 User Plan from API:", user.plan);
 
         const userId = user._id;
         localStorage.setItem('userId', userId);
-        currentUserId = userId; // 🔥 NEW: Set global user ID for user-specific storage
+        currentUserId = userId;
 
         currentPlan = user.plan;
         updatePlanBadge(user.plan);
-        // console.log("🔥 currentPlan set to:", currentPlan);
 
-        const hasSubscription = user.subscription && user.subscription !== '';
-        if (!hasSubscription) {
-            document.getElementById("ordersCard").style.display = "none";
-            document.getElementById("profileNotice").style.display = "none";
-            document.getElementById("verifyModal").style.display = "none";
-            document.body.classList.add("modal-open");
-            showSubscriptionModal();
-            initFilterButtons();
-        } else if (user.isFirstLogin && !user.isVerified) {
-            document.getElementById("ordersCard").style.display = "none";
-            document.getElementById("profileNotice").style.display = "flex";
-            document.getElementById("verifyModal").style.display = "flex";
-            document.body.classList.add("modal-open");
-            initFilterButtons();
-        } else {
-            document.getElementById("profileNotice").style.display = "none";
-            document.getElementById("verifyModal").style.display = "none";
-            document.getElementById("ordersCard").style.display = "block";
-            document.body.classList.remove("modal-open");
+        // 🔥 NEW: Check if popup needed
+        checkAndShowVerifyPopup(user);
 
-            const userPhoto = document.getElementById("userPhoto");
-            if(userPhoto && user.photo) userPhoto.src = user.photo;
+        const userPhoto = document.getElementById("userPhoto");
+        if(userPhoto && user.photo) userPhoto.src = user.photo;
 
-            await loadUserStats();
-            loadUserLockState(); // 🔥 BUG 2 FIX: Load user-specific lock state
-            loadDutyStatus(); // 🔥 BUG 5 FIX: Load user-specific duty status
-            initFilterButtons();
-            initDashboard();
-        }
+        await loadUserStats();
+        loadUserLockState();
+        loadDutyStatus();
+        initFilterButtons();
+        initDashboard();
+
     } catch (err) {
         console.error(err);
         localStorage.removeItem("token");
@@ -309,7 +298,6 @@ function updatePlanBadge(plan) {
 
     let displayPlan = plan || 'No Plan';
     const normalized = normalizePlanName(plan);
-    // console.log("🔥 updatePlanBadge - Plan:", plan, "| Normalized:", normalized);
 
     if (normalized === 'all-in-one') {
         displayPlan = 'All-in-One Active';
@@ -451,46 +439,36 @@ function normalizePlanName(planName) {
 
 // 🔥 BUG 1 FIX: updateLocalStats - NO DOUBLE COUNTING
 function updateLocalStats(platform, action) {
-    // console.log("🔥 updateLocalStats:", platform, action);
-
     let category = 'all';
     if (PLATFORM_CONFIG.food.includes(platform)) category = 'food';
     else if (PLATFORM_CONFIG.grocery.includes(platform)) category = 'grocery';
     else if (PLATFORM_CONFIG.ecommerce.includes(platform)) category = 'ecommerce';
 
-    // 🔥 CRITICAL FIX: Only update statsByCategory, NOT stats object
-    // stats is just a reference to statsByCategory.all, don't double-increment
     if (action === 'accept') {
-        if (category !== 'all') {
-            // Update specific category
+        if (category!== 'all') {
             statsByCategory[category].totalOrders++;
             statsByCategory[category].active++;
         }
-        // Update all category (only once, not twice)
         statsByCategory.all.totalOrders++;
         statsByCategory.all.active++;
     }
     else if (action === 'complete') {
         const profit = parseInt(localStorage.getItem("currentOrderProfit") || "0");
-        
-        if (category !== 'all') {
-            // Update specific category
+
+        if (category!== 'all') {
             statsByCategory[category].active--;
             statsByCategory[category].completed++;
             statsByCategory[category].earnings += profit;
         }
-        // Update all category (only once, not twice)
         statsByCategory.all.active--;
         statsByCategory.all.completed++;
         statsByCategory.all.earnings += profit;
     }
 
-    // Sync stats with statsByCategory.all for UI reference
-    stats = { ...statsByCategory.all };
-    
+    stats = {...statsByCategory.all };
+
     updateStatsUI();
     saveLocalStats();
-    // console.log("🔥 Updated stats (NO DOUBLE COUNT):", statsByCategory);
 }
 window.updateLocalStats = updateLocalStats;
 
@@ -512,28 +490,22 @@ function getLogo(name){
 // 🔥 FIX 2: GET ALLOWED PLATFORMS - FOOD-ECOMMERCE SUPPORT
 function getAllowedPlatforms(plan){
     if(!plan) return [];
-    
+
     const normalized = normalizePlanName(plan);
-    // console.log("🔥 getAllowedPlatforms input:", plan, "| Normalized:", normalized);
 
     if(normalized === 'all-in-one') {
-        // console.log("🔥 Allowed: ALL");
         return PLATFORM_CONFIG.all;
     }
     if(normalized === 'both') {
-        // console.log("🔥 Allowed: BOTH - Food + Grocery");
         return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.grocery];
     }
     if(normalized === 'e-commerce') {
-        console.log("🔥 Allowed: E-COMMERCE");
         return PLATFORM_CONFIG.ecommerce;
     }
     if(normalized === 'quick-commerce-food') {
-        console.log("🔥 Allowed: FOOD");
         return PLATFORM_CONFIG.food;
     }
     if(normalized === 'quick-commerce-grocery') {
-        console.log("🔥 Allowed: GROCERY");
         return PLATFORM_CONFIG.grocery;
     }
 
@@ -692,7 +664,7 @@ function initFilterButtons(){
         });
     });
 
-    if(currentFilter!== "Quick Commerce" && normalized !== "both" && normalized !== "quick-commerce-food" && normalized !== "quick-commerce-grocery"){
+    if(currentFilter!== "Quick Commerce" && normalized!== "both" && normalized!== "quick-commerce-food" && normalized!== "quick-commerce-grocery"){
         subPlanRow.style.display = "none";
     }
 
@@ -723,11 +695,8 @@ function initDashboard(){
     if(!tbody) return;
     tbody.innerHTML = "";
 
-    // console.log("🔥 Current Plan:", currentPlan, "| Filter:", currentFilter);
-
     const allowedPlatforms = getAllowedPlatforms(currentPlan);
     const filterPlatforms = getPlatformsFromFilter(currentFilter);
-    // console.log("🔥 Allowed Platforms:", allowedPlatforms);
     console.log("🔥 Filter Platforms:", filterPlatforms);
 
     let allOrders = [];
@@ -767,8 +736,6 @@ function initDashboard(){
     }
 
     orders.sort((a,b)=>b.profit - a.profit);
-
-    // console.log(`🔥 Showing ${orders.length} orders for ${currentFilter}`);
 
     if(orders.length === 0) {
         tbody.innerHTML = `
@@ -958,7 +925,7 @@ function initActionFlow(){
         }
 
         lastDelivered = (profit >= 50)? "high" : "none";
-        localStorage.setItem(`lastDelivered_${currentUserId}`, lastDelivered); // 🔥 NEW: User-specific lock state
+        localStorage.setItem(`lastDelivered_${currentUserId}`, lastDelivered);
         showToast("Payment received 💰");
         setTimeout(()=>location.reload(),1000);
     };
@@ -1090,11 +1057,13 @@ function validateId() {
   return true;
 }
 
+// 🔥 FIXED: Added plan selection
 async function verifyUser(){
     if(!validateId()) return;
 
     let idType = document.getElementById("idType").value;
     const idNum = document.getElementById("idNumber").value.toUpperCase();
+    const plan = document.getElementById("planSelect").value; // 🔥 NEW
     const token = localStorage.getItem("token");
     const previewImg = document.getElementById("preview");
     const photo = previewImg.src;
@@ -1102,19 +1071,31 @@ async function verifyUser(){
     if(idType === 'Aadhaar Card' || idType === 'aadhaar') idType = 'Aadhar';
     if(idType === 'PAN Card' || idType === 'pan') idType = 'PAN';
 
+    // 🔥 NEW: Plan validation
+    if(!plan || plan === ''){
+        showToast("Please select a delivery plan", "error");
+        return;
+    }
+
     if(!photo || photo.includes('149071.png')){
         showToast("Upload Profile Photo 📸", "error");
         return;
     }
 
     try {
-        const res = await fetch('/api/user/verify-profile', {
+        const res = await fetch('/api/auth/complete-profile', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${token}`
             },
-            body: JSON.stringify({ idType, idNum, photo })
+            body: JSON.stringify({
+                token,
+                plan, // 🔥 NEW
+                idType,
+                idNum,
+                photo
+            })
         });
 
         const data = await res.json();
@@ -1123,10 +1104,20 @@ async function verifyUser(){
           throw new Error(data.error || 'Verify failed');
         }
 
+        // Update localStorage
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        user.plan = plan;
+        user.profileCompleted = true;
+        user.isVerified = true;
+        user.photo = data.user?.photo || photo;
+        localStorage.setItem('user', JSON.stringify(user));
+        localStorage.setItem('userCacheTime', Date.now());
+
         showToast("Verification Successful! ✅");
 
         setTimeout(() => {
             document.getElementById("verifyModal").style.display = "none";
+            document.body.classList.remove("modal-open");
             location.reload();
         }, 1000);
     } catch (err) {
@@ -1134,6 +1125,7 @@ async function verifyUser(){
     }
 }
 
+// 🔥 NEW: Open verify modal function
 function openVerify(){
     document.getElementById("verifyModal").style.display = "flex";
     document.body.classList.add("modal-open");
@@ -1158,7 +1150,7 @@ async function submitSubscriptionForm(){
     const address = document.getElementById("subAddress").value.trim();
     const subscription = document.getElementById("subPlan").value;
 
-    if(!name || !phone || !address || !subscription){
+    if(!name ||!phone ||!address ||!subscription){
         showToast("Please fill all fields", "error");
         return;
     }
@@ -1182,7 +1174,7 @@ async function submitSubscriptionForm(){
         });
 
         const data = await res.json();
-        if(!res.ok || !data.success){
+        if(!res.ok ||!data.success){
             throw new Error(data.error || "Subscription submission failed");
         }
 
@@ -1214,6 +1206,8 @@ async function submitSubscriptionForm(){
 function logout(){
     localStorage.removeItem("token");
     localStorage.removeItem("userId");
+    localStorage.removeItem("user");
+    localStorage.removeItem("userCacheTime");
     window.location.href="login.html";
 }
 
@@ -1230,33 +1224,33 @@ function openProfileModal() {
         headers: { "Content-Type":"application/json" },
         body: JSON.stringify({ token: localStorage.getItem("token") })
     })
-    .then(res => res.json())
-    .then(data => {
+   .then(res => res.json())
+   .then(data => {
         if (data.success) {
             currentUserData = data.user;
-            
+
             // Populate fields
             document.getElementById("emailField").value = currentUserData.email || '';
             document.getElementById("phoneField").value = currentUserData.phone || '';
-            
+
             // Display masked aadhar
             const aadhar = currentUserData.aadhar || '';
             if (aadhar.length > 4) {
                 const masked = 'XXXX-XXXX-' + aadhar.slice(-4);
                 document.getElementById("aadharField").value = masked;
             }
-            
+
             // Set profile photo
             if (currentUserData.photo) {
                 document.getElementById("profilePhotoPreview").src = currentUserData.photo;
                 document.getElementById("userPhoto").src = currentUserData.photo;
             }
-            
+
             // Show modal
             document.getElementById("profileModal").style.display = "flex";
         }
     })
-    .catch(err => console.log("Error loading profile:", err));
+   .catch(err => console.log("Error loading profile:", err));
 }
 
 function closeProfileModal() {
@@ -1266,7 +1260,7 @@ function closeProfileModal() {
 function handlePhotoUpload(event) {
     const file = event.target.files[0];
     if (!file) return;
-    
+
     const reader = new FileReader();
     reader.onload = (e) => {
         const preview = document.getElementById("profilePhotoPreview");
@@ -1284,7 +1278,7 @@ function enableEmailEdit() {
 function enableAadharEdit() {
     const aadharField = document.getElementById("aadharField");
     const aadharEditField = document.getElementById("aadharEditField");
-    
+
     aadharEditField.value = currentUserData.aadhar || '';
     aadharField.style.display = 'none';
     aadharEditField.style.display = 'block';
@@ -1301,30 +1295,30 @@ async function saveProfile() {
         const token = localStorage.getItem("token");
         const phone = document.getElementById("phoneField").value;
         const aadharEditField = document.getElementById("aadharEditField");
-        const aadhar = aadharEditField.style.display === 'block' ? aadharEditField.value : currentUserData.aadhar;
-        
-        if (phone && !/^\d{10}$/.test(phone)) {
+        const aadhar = aadharEditField.style.display === 'block'? aadharEditField.value : currentUserData.aadhar;
+
+        if (phone &&!/^\d{10}$/.test(phone)) {
             showToast("Invalid phone number (10 digits)", "error");
             return;
         }
-        
-        if (aadhar && !/^\d{12}$/.test(aadhar)) {
+
+        if (aadhar &&!/^\d{12}$/.test(aadhar)) {
             showToast("Invalid aadhar number (12 digits)", "error");
             return;
         }
-        
+
         const updateData = {
             token,
             phone,
             aadhar
         };
-        
+
         const res = await fetch("/api/user/update", {
             method: "POST",
             headers: { "Content-Type":"application/json" },
             body: JSON.stringify(updateData)
         });
-        
+
         const data = await res.json();
         if (data.success) {
             showToast("Profile updated successfully ✅");
@@ -1344,3 +1338,4 @@ async function saveProfile() {
 window.initDashboard = initDashboard;
 window.acceptOrder = acceptOrder;
 window.updateLocalStats = updateLocalStats;
+window.openVerify = openVerify;
