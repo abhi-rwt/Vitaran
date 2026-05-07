@@ -48,8 +48,8 @@ if (!mongoUri) {
 }
 
 mongoose.connect(mongoUri)
-  .then(() => console.log("🟢 MongoDB Connected to Atlas (Vitaran DB)"))
-  .catch(err => {
+ .then(() => console.log("🟢 MongoDB Connected to Atlas (Vitaran DB)"))
+ .catch(err => {
     console.error("🔴 MongoDB Connection Failed:", err.message);
     process.exit(1);
   });
@@ -95,7 +95,7 @@ app.post("/api/auth/register", async (req, res) => {
   }
 });
 
-/* ===================== LOGIN ===================== */
+/* ===================== LOGIN - 🔥 FIXED ===================== */
 app.post("/api/auth/login", async (req, res) => {
   try {
     let { email, password } = req.body;
@@ -119,11 +119,25 @@ app.post("/api/auth/login", async (req, res) => {
       { expiresIn: "7d" }
     );
 
-    res.json({ success: true, token });
+    // 🔥 FIX: User data bhi bhejo subscription check ke liye
+    res.json({
+      success: true,
+      token,
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        subscription: user.plan,
+        plan: user.plan,
+        photo: user.photo || null,
+        profileCompleted: user.profileCompleted || false,
+        isVerified: user.isVerified || false
+      }
+    });
 
   } catch (err) {
     console.log("Login Error:", err);
-    res.status(500).json({ success: false });
+    res.status(500).json({ success: false, message: "Server error" });
   }
 });
 
