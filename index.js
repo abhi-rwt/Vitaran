@@ -5,6 +5,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const path = require("path");
 const Razorpay = require("razorpay");
+const cors = require("cors");
 
 const User = require("./models/User");
 const userRoutes = require("./routes/user");
@@ -12,9 +13,15 @@ const userRoutes = require("./routes/user");
 const app = express();
 
 /* ===================== MIDDLEWARE ===================== */
+app.use(cors({ origin: 'https://vitaran.onrender.com' }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(express.static(path.join(__dirname, "public")));
+
+/* ===================== HEALTH CHECK ===================== */
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok' });
+});
 
 /* ===================== ROOT ROUTE ===================== */
 app.get("/", (req, res) => {
@@ -34,12 +41,18 @@ app.get("/reset-users", async (req,res)=>{
 ========================================================================= */
 
 /* ===================== MONGODB CONNECTION ===================== */
-mongoose.connect(process.env.MONGO_URI)
-.then(() => console.log("🟢 MongoDB Connected (Vitaran DB)"))
-.catch(err => {
-  console.log("🔴 MongoDB Error:", err.message);
+const mongoUri = process.env.MONGO_URI;
+if (!mongoUri) {
+  console.error("🔴 MONGO_URI is not set. Please configure MONGO_URI in environment variables.");
   process.exit(1);
-});
+}
+
+mongoose.connect(mongoUri)
+  .then(() => console.log("🟢 MongoDB Connected to Atlas (Vitaran DB)"))
+  .catch(err => {
+    console.error("🔴 MongoDB Connection Failed:", err.message);
+    process.exit(1);
+  });
 
 /* ===================== EMAIL VALIDATION ===================== */
 function validEmail(email) {
