@@ -13,6 +13,7 @@ let markers = [];
 let routeLine;
 let currentStep = "pickup";
 let activeToast = null;
+let currentUserId = null; // 🔥 NEW: User-specific data storage
 
 /* =========================================
    🔥 3-DASH MENU + DARK MODE SYSTEM
@@ -57,18 +58,38 @@ let statsByCategory = {
 };
 
 function saveLocalStats() {
+  if (!currentUserId) {
+    console.log("🔥 saveLocalStats: No userId available");
+    return;
+  }
+
   try {
-    localStorage.setItem("statsByCategory", JSON.stringify(statsByCategory));
-    localStorage.setItem("stats", JSON.stringify(stats));
-    console.log("🔥 Saved local stats:", statsByCategory);
+    localStorage.setItem(`statsByCategory_${currentUserId}`, JSON.stringify(statsByCategory));
+    localStorage.setItem(`stats_${currentUserId}`, JSON.stringify(stats));
+    console.log("🔥 Saved user-specific stats for user", currentUserId, ":", statsByCategory);
   } catch (err) {
     console.log("🔥 saveLocalStats error:", err);
   }
 }
 
+function loadUserLockState() {
+  if (!currentUserId) {
+    console.log("🔥 loadUserLockState: No userId available yet");
+    return;
+  }
+
+  lastDelivered = localStorage.getItem(`lastDelivered_${currentUserId}`) || "none";
+  console.log("🔥 Loaded user-specific lock state for user", currentUserId, ":", lastDelivered);
+}
+
 async function loadUserStats() {
-  const storedStatsByCategory = localStorage.getItem("statsByCategory");
-  const storedStats = localStorage.getItem("stats");
+  if (!currentUserId) {
+    console.log("🔥 loadUserStats: No userId available yet");
+    return;
+  }
+
+  const storedStatsByCategory = localStorage.getItem(`statsByCategory_${currentUserId}`);
+  const storedStats = localStorage.getItem(`stats_${currentUserId}`);
 
   if (storedStatsByCategory) {
     try {
@@ -91,7 +112,7 @@ async function loadUserStats() {
   }
 
   stats = statsByCategory.all || stats;
-  console.log("🔥 Loaded local stats:", statsByCategory);
+  console.log("🔥 Loaded user-specific stats for user", currentUserId, ":", statsByCategory);
   updateStatsUI();
 }
 
@@ -151,6 +172,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         const userId = user._id;
         localStorage.setItem('userId', userId);
+        currentUserId = userId; // 🔥 NEW: Set global user ID for user-specific storage
 
         currentPlan = user.plan;
         updatePlanBadge(user.plan);
@@ -172,6 +194,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             if(userPhoto && user.photo) userPhoto.src = user.photo;
 
             await loadUserStats();
+            loadUserLockState(); // 🔥 NEW: Load user-specific lock state
             initFilterButtons();
             initDashboard();
         }
@@ -226,10 +249,10 @@ function initStatsFilter(){
 }
 
 /* =========================================
-   LOCK SYSTEM
+   LOCK SYSTEM - 🔥 USER-SPECIFIC
 ========================================= */
 
-let lastDelivered = localStorage.getItem("lastDelivered") || "none";
+let lastDelivered = "none"; // 🔥 Will be loaded per user
 
 /* ================= TOAST ================= */
 
@@ -826,7 +849,7 @@ function initActionFlow(){
         }
 
         lastDelivered = (profit >= 50)? "high" : "none";
-        localStorage.setItem("lastDelivered", lastDelivered);
+        localStorage.setItem(`lastDelivered_${currentUserId}`, lastDelivered); // 🔥 NEW: User-specific lock state
         showToast("Payment received 💰");
         setTimeout(()=>location.reload(),1000);
     };
