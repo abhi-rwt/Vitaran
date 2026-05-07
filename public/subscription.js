@@ -288,55 +288,74 @@ async function buyPlan(plan, amount){
 }
 
 // 🔥 DOMContentLoaded: Check for active plan and show current plan details
-document.addEventListener("DOMContentLoaded", async () => {
-  const token = localStorage.getItem("token");
-  const allowUpgrade = localStorage.getItem("allowUpgrade");
-
-  // 🔥 NUCLEAR FIX 1: Agar upgrade nahi hai to sab localStorage clear karo
-  if (allowUpgrade !== 'true') {
-    localStorage.removeItem("upgradeTarget");
-    localStorage.removeItem("allowUpgrade");
-  }
-
-  // 🔥 Check if user has active plan - show current plan instead of purchase options
-  if (token && allowUpgrade !== 'true') {
+document.addEventListener('DOMContentLoaded', async () => {
     try {
-      const res = await fetch("/api/auth/me", {
-        method: "POST",
-        headers: { "Content-Type":"application/json" },
-        body: JSON.stringify({ token })
-      });
-      const data = await res.json();
+        const token = localStorage.getItem('token');
+        if (!token) {
+            console.log('No token found, redirecting to login');
+            window.location.href = '/login.html';
+            return;
+        }
 
-      if (data.success && data.user.plan && data.user.plan !== 'none') {
-        console.log("🔥 User has active plan:", data.user.plan);
-        showCurrentPlan(data.user);
-        return; // Don't show purchase options
-      }
-    } catch (err) {
-      console.log("Subscription guard error:", err);
+        // Now safe to call API
+        const response = await fetch('/api/auth/me', {
+            method: "POST",
+            headers: { "Content-Type":"application/json" },
+            body: JSON.stringify({ token })
+        });
+        
+        if (!response.ok) {
+            throw new Error('API failed');
+        }
+        
+        const data = await response.json();
+
+        const allowUpgrade = localStorage.getItem("allowUpgrade");
+
+        // 🔥 NUCLEAR FIX 1: Agar upgrade nahi hai to sab localStorage clear karo
+        if (allowUpgrade !== 'true') {
+            localStorage.removeItem("upgradeTarget");
+            localStorage.removeItem("allowUpgrade");
+        }
+
+        if (data.success && data.user.plan && data.user.plan !== 'none' && allowUpgrade !== 'true') {
+            console.log("🔥 User has active plan:", data.user.plan);
+            showCurrentPlan(data.user);
+            return; // Don't show purchase options
+        }
+
+        // 🔥 Continue with purchase flow if no active plan or upgrade mode
+        document.body.style.display = "block";
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const tabParam = urlParams.get('tab');
+
+        console.log("🔥 FINAL CHECK | Tab:", tabParam, "| Upgrade:", allowUpgrade);
+
+        // 🔥 NUCLEAR FIX 2: Sirf upgrade flow mein Quick Commerce kholo
+        if(allowUpgrade === 'true' && tabParam === 'food') {
+            showQuick();
+            showFood();
+        } else if(allowUpgrade === 'true' && tabParam === 'grocery') {
+            showQuick();
+            showGrocery();
+        } else if(allowUpgrade === 'true' && tabParam === 'all') {
+            showAll();
+        } else {
+            // 🔥 HARD DEFAULT: Har halat mein E-Commerce
+            showEcom();
+        }
+        
+    } catch (error) {
+        console.error('Subscription page error:', error);
+        document.body.innerHTML = `
+            <div style="text-align:center;padding:50px;font-family:sans-serif">
+                <h2>Loading Dashboard...</h2>
+                <p>Redirecting you to dashboard</p>
+            </div>
+        `;
+        setTimeout(() => {
+            window.location.href = '/dashboard.html';
+        }, 1500);
     }
-  }
-
-  // 🔥 Continue with purchase flow if no active plan or upgrade mode
-  document.body.style.display = "block";
-
-  const urlParams = new URLSearchParams(window.location.search);
-  const tabParam = urlParams.get('tab');
-
-  console.log("🔥 FINAL CHECK | Tab:", tabParam, "| Upgrade:", allowUpgrade);
-
-  // 🔥 NUCLEAR FIX 2: Sirf upgrade flow mein Quick Commerce kholo
-  if(allowUpgrade === 'true' && tabParam === 'food') {
-    showQuick();
-    showFood();
-  } else if(allowUpgrade === 'true' && tabParam === 'grocery') {
-    showQuick();
-    showGrocery();
-  } else if(allowUpgrade === 'true' && tabParam === 'all') {
-    showAll();
-  } else {
-    // 🔥 HARD DEFAULT: Har halat mein E-Commerce
-    showEcom();
-  }
 });

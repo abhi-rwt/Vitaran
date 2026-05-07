@@ -73,7 +73,7 @@ async function login(e){
 
     if(data.success){
       localStorage.setItem("token", data.token);
-      window.location.href="subscription.html";
+      window.location.href="dashboard.html";
     }else{
       showModal(data.message || "Login failed");
     }
