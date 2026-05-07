@@ -1,9 +1,9 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V7.2
- * FIX: Stats localStorage sync + Bulletproof popup
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.8
+ * FIX: Category filter now works for Food/Grocery
  ************************************************/
 
-console.log("🔥🔥🔥 JS FILE V7.2 LOADED 🔥🔥🔥");
+console.log("🔥🔥🔥 JS FILE V6.8 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -39,8 +39,15 @@ window.onclick = function(e) {
 }
 
 /* =========================================
-   STATS SYSTEM - LOCALSTORAGE FIRST V7.2
+   STATS SYSTEM - 🔥 FIXED BACKEND COMPATIBLE
 ========================================= */
+
+let stats = {
+  totalOrders: 0,
+  active: 0,
+  completed: 0,
+  earnings: 0
+};
 
 let statsByCategory = {
   all: { totalOrders: 0, active: 0, completed: 0, earnings: 0 },
@@ -49,136 +56,68 @@ let statsByCategory = {
   grocery: { totalOrders: 0, active: 0, completed: 0, earnings: 0 }
 };
 
-let stats = statsByCategory.all;
+// 🔥 FIX: LOCAL STATS UPDATE FUNCTION
+function updateLocalStats(platform, action) {
+    console.log("🔥 updateLocalStats:", platform, action);
 
-/* =========================================
-   PLATFORM CATEGORY DETECT
-========================================= */
+    let category = 'all';
+    if (PLATFORM_CONFIG.food.includes(platform)) category = 'food';
+    else if (PLATFORM_CONFIG.grocery.includes(platform)) category = 'grocery';
+    else if (PLATFORM_CONFIG.ecommerce.includes(platform)) category = 'ecommerce';
 
-function getPlatformCategory(platform){
-    if(["Swiggy","Zomato"].includes(platform)){
-        return "food";
+    if (action === 'accept') {
+        stats.totalOrders++;
+        stats.active++;
+        statsByCategory.all.totalOrders++;
+        statsByCategory.all.active++;
+        statsByCategory[category].totalOrders++;
+        statsByCategory[category].active++;
     }
-    if(["Zepto","Instamart","Blinkit"].includes(platform)){
-        return "grocery";
-    }
-    if(["Amazon","Flipkart","Meesho","Myntra"].includes(platform)){
-        return "ecommerce";
-    }
-    return "all";
-}
-
-/* =========================================
-   UPDATE LOCAL STATS - FIXED V7.2
-========================================= */
-
-function updateLocalStats(platform, action, profit = 0){
-    console.log("🔥 updateLocalStats:", platform, action, profit);
-
-    // Load fresh from localStorage
-    const saved = localStorage.getItem("vitaranStats");
-    if(saved){
-        try {
-            statsByCategory = JSON.parse(saved);
-        } catch(e) {
-            console.log("🔥 Parse error, using defaults");
-        }
-    }
-
-    const category = getPlatformCategory(platform);
-    profit = Number(profit) || 0;
-
-    // ===== ACCEPT ORDER =====
-    if(action === "accept"){
-        statsByCategory.all.totalOrders += 1;
-        statsByCategory.all.active += 1;
-        statsByCategory[category].totalOrders += 1;
-        statsByCategory[category].active += 1;
-        console.log("🔥 ACCEPT: Total=", statsByCategory.all.totalOrders, "Active=", statsByCategory.all.active);
-    }
-
-    // ===== COMPLETE ORDER =====
-    if(action === "complete"){
-        if(statsByCategory.all.active > 0) statsByCategory.all.active -= 1;
-        statsByCategory.all.completed += 1;
+    else if (action === 'complete') {
+        const profit = parseInt(localStorage.getItem("currentOrderProfit") || "0");
+        stats.active--;
+        stats.completed++;
+        stats.earnings += profit;
+        statsByCategory.all.active--;
+        statsByCategory.all.completed++;
         statsByCategory.all.earnings += profit;
-
-        if(statsByCategory[category].active > 0) statsByCategory[category].active -= 1;
-        statsByCategory[category].completed += 1;
+        statsByCategory[category].active--;
+        statsByCategory[category].completed++;
         statsByCategory[category].earnings += profit;
-        console.log("🔥 COMPLETE: Earnings=", statsByCategory.all.earnings, "Completed=", statsByCategory.all.completed);
     }
 
-    // SAVE
-    localStorage.setItem("vitaranStats", JSON.stringify(statsByCategory));
-    stats = statsByCategory.all;
     updateStatsUI();
+    console.log("🔥 Updated stats:", statsByCategory);
 }
-
-/* =========================================
-   LOAD STATS - LOCALSTORAGE PRIORITY
-========================================= */
+window.updateLocalStats = updateLocalStats;
 
 async function loadUserStats() {
-    console.log("🔥 loadUserStats called");
+  const token = localStorage.getItem("token");
+  if(!token) return;
 
-    // 🔥 FIX: Pehle localStorage se load karo
-    const saved = localStorage.getItem("vitaranStats");
-    if(saved){
-        try {
-            statsByCategory = JSON.parse(saved);
-            stats = statsByCategory.all;
-            console.log("🔥 Loaded from localStorage:", statsByCategory);
-            updateStatsUI();
-            return; // LocalStorage mil gaya to backend mat call karo
-        } catch(e) {
-            console.log("🔥 Parse error");
-        }
+  try {
+    const res = await fetch('/api/user/stats', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const data = await res.json();
+
+    if(data.success) {
+      if(data.stats.totalOrders!== undefined){
+        stats = data.stats;
+        statsByCategory.all = data.stats;
+      } else {
+        statsByCategory = data.stats;
+        stats = data.stats.all || data.stats;
+      }
+      updateStatsUI();
     }
-
-    // Backend se load karo agar localStorage empty hai
-    const token = localStorage.getItem("token");
-    if(!token) return;
-
-    try {
-        const res = await fetch('/api/user/stats', {
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
-        const data = await res.json();
-
-        if(data.success) {
-            if(data.stats.totalOrders!== undefined){
-                statsByCategory.all = data.stats;
-                stats = data.stats;
-            } else {
-                statsByCategory = data.stats;
-                stats = data.stats.all || data.stats;
-
-                // Both plan ke liye combine karo
-                if(currentPlan?.toLowerCase().includes('both')){
-                    const foodStats = data.stats.food || {totalOrders:0,active:0,completed:0,earnings:0};
-                    const groceryStats = data.stats.grocery || {totalOrders:0,active:0,completed:0,earnings:0};
-                    statsByCategory.all = {
-                        totalOrders: foodStats.totalOrders + groceryStats.totalOrders,
-                        active: foodStats.active + groceryStats.active,
-                        completed: foodStats.completed + groceryStats.completed,
-                        earnings: foodStats.earnings + groceryStats.earnings
-                    };
-                    stats = statsByCategory.all;
-                }
-            }
-            localStorage.setItem("vitaranStats", JSON.stringify(statsByCategory));
-            updateStatsUI();
-        }
-    } catch (err) {
-        console.log('Stats load error:', err);
-    }
+  } catch (err) {
+    console.log('Stats load error:', err);
+  }
 }
 
 function updateStatsUI(){
     const currentStats = statsByCategory[currentStatsFilter] || stats || {};
-    console.log("🔥 updateStatsUI:", currentStats);
-
     document.getElementById("stat-total").innerText = currentStats.totalOrders || 0;
     document.getElementById("stat-active").innerText = currentStats.active || 0;
     document.getElementById("stat-completed").innerText = currentStats.completed || 0;
@@ -194,9 +133,9 @@ function updateStatsUI(){
     if(titleEl) titleEl.innerText = titles[currentStatsFilter] || "Dashboard Stats";
 }
 
-// 🔥 MAIN INIT - BULLETPROOF V7.2
+// 🔥 MAIN INIT - FIXED WITH DEBUG
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("🔥 Dashboard JS V7.2 DOM Loaded");
+    console.log("🔥 Dashboard JS V6.8 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -204,10 +143,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       if(btn) btn.innerText = '☀️ Light Mode';
     }
 
-    // Load stats FIRST
-    await loadUserStats();
     updateStatsUI();
-
     initMap();
     initActionFlow();
     initVerificationUI();
@@ -222,42 +158,33 @@ document.addEventListener("DOMContentLoaded", async () => {
     try {
         const res = await fetch('/api/auth/me', {
             method: "POST",
-            headers: {
-                "Content-Type":"application/json",
-                "Cache-Control": "no-cache, no-store, must-revalidate",
-                "Pragma": "no-cache"
-            },
+            headers: { "Content-Type":"application/json" },
             body: JSON.stringify({ token })
         });
 
         if (!res.ok) throw new Error('Auth failed');
 
         const data = await res.json();
-        console.log("🔥🔥 FULL API RESPONSE:", data);
+        console.log("🔥 API /api/auth/me Response:", data);
 
         const user = data.user || data;
-        console.log("🔥 User Plan:", user.plan);
-        console.log("🔥 isVerified RAW:", user.isVerified, "TYPE:", typeof user.isVerified);
+        console.log("🔥 User Plan from API:", user.plan);
 
         const userId = user._id;
         localStorage.setItem('userId', userId);
 
+        // 🔥 FIX 1: PLAN BADGE WITH ARROW
         currentPlan = user.plan;
         updatePlanBadge(user.plan);
+        console.log("🔥 currentPlan set to:", currentPlan);
 
-        // 🔥 BULLETPROOF: Only true = verified, sab kuch else = not verified
-        const isUserVerified = user.isVerified === true;
-        console.log("🔥 FINAL isUserVerified:", isUserVerified);
-
-        if (!isUserVerified) {
-            console.log("🔥🔥🔥 OPENING VERIFY MODAL 🔥🔥🔥");
+        if (user.isFirstLogin &&!user.isVerified) {
             document.getElementById("ordersCard").style.display = "none";
             document.getElementById("profileNotice").style.display = "flex";
             document.getElementById("verifyModal").style.display = "flex";
             document.body.classList.add("modal-open");
             initFilterButtons();
         } else {
-            console.log("🔥 User verified, showing dashboard");
             document.getElementById("profileNotice").style.display = "none";
             document.getElementById("verifyModal").style.display = "none";
             document.getElementById("ordersCard").style.display = "block";
@@ -266,18 +193,19 @@ document.addEventListener("DOMContentLoaded", async () => {
             const userPhoto = document.getElementById("userPhoto");
             if(userPhoto && user.photo) userPhoto.src = user.photo;
 
+            await loadUserStats();
             initFilterButtons();
             initDashboard();
         }
     } catch (err) {
-        console.error("🔥 ERROR:", err);
+        console.error(err);
         localStorage.removeItem("token");
         window.location.href = "login.html";
     }
 });
 
 /* =========================================
-   PLAN BADGE - BOTH PLAN SUPPORT
+   🔥 FIX 1: PLAN BADGE WITH ARROW
 ========================================= */
 
 function updatePlanBadge(plan) {
@@ -287,22 +215,16 @@ function updatePlanBadge(plan) {
     let displayPlan = plan || 'No Plan';
     const planLower = plan? plan.toLowerCase() : '';
 
-    if (planLower.includes('food') && planLower.includes('e-commerce') && planLower.includes('grocery')) {
-        displayPlan = 'All-in-One Active';
-    } else if (planLower.includes('food') && planLower.includes('e-commerce')) {
+    if (planLower.includes('food') && planLower.includes('e-commerce')) {
         displayPlan = 'Food → E-commerce Active';
     } else if (planLower.includes('grocery') && planLower.includes('e-commerce')) {
         displayPlan = 'Grocery → E-commerce Active';
+    } else if (planLower.includes('food') && planLower.includes('grocery') && planLower.includes('e-commerce')) {
+        displayPlan = 'All-in-One Active';
     } else if (planLower.includes('both')) {
         displayPlan = 'Food + Grocery Active';
-    } else if (planLower.includes('all-in-one') || planLower.includes('all in one')) {
+    } else if (planLower.includes('all-in-one')) {
         displayPlan = 'All-in-One Active';
-    } else if (planLower.includes('food')) {
-        displayPlan = 'Food Active';
-    } else if (planLower.includes('grocery')) {
-        displayPlan = 'Grocery Active';
-    } else if (planLower.includes('e-commerce') || planLower.includes('ecommerce')) {
-        displayPlan = 'E-Commerce Active';
     } else {
         displayPlan = plan + ' Active';
     }
@@ -410,34 +332,40 @@ function getLogo(name){
     return `/logos/${map[name] || "default.png"}`;
 }
 
-// 🔥 FIX 3: BOTH PLAN ME FOOD + GROCERY DONO ALLOWED
+// 🔥 FIX 2: GET ALLOWED PLATFORMS - FOOD-ECOMMERCE SUPPORT
 function getAllowedPlatforms(plan){
     if(!plan) return [];
     plan = plan.toString().toLowerCase().trim();
     console.log("🔥 getAllowedPlatforms input:", plan);
 
     if(plan.includes("all-in-one") || plan.includes("all in one")) {
+        console.log("🔥 Allowed: ALL");
         return PLATFORM_CONFIG.all;
     }
-    if(plan.includes("food") && plan.includes("e-commerce") && plan.includes("grocery")) {
-        return PLATFORM_CONFIG.all;
-    }
+    // 🔥 FOOD + E-COMMERCE
     if(plan.includes("food") && plan.includes("e-commerce")) {
+        console.log("🔥 Allowed: FOOD + E-COMMERCE");
         return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.ecommerce];
     }
+    // 🔥 GROCERY + E-COMMERCE
     if(plan.includes("grocery") && plan.includes("e-commerce")) {
+        console.log("🔥 Allowed: GROCERY + E-COMMERCE");
         return [...PLATFORM_CONFIG.grocery,...PLATFORM_CONFIG.ecommerce];
     }
     if(plan.includes("e-commerce") || plan.includes("ecommerce")) {
+        console.log("🔥 Allowed: E-COMMERCE");
         return PLATFORM_CONFIG.ecommerce;
     }
     if(plan.includes("both")) {
+        console.log("🔥 Allowed: BOTH - Food + Grocery");
         return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.grocery];
     }
     if(plan.includes("food")) {
+        console.log("🔥 Allowed: FOOD");
         return PLATFORM_CONFIG.food;
     }
     if(plan.includes("grocery")) {
+        console.log("🔥 Allowed: GROCERY");
         return PLATFORM_CONFIG.grocery;
     }
 
@@ -461,42 +389,51 @@ function getSubscriptionCategory(platform){
     return "all-in-one";
 }
 
-/* ================= 🔥 UPGRADE LOGIC ================= */
+/* ================= 🔥 UPGRADE LOGIC - V6.5 FINAL ================= */
 
 function getUpgradeCategory(targetPlatform){
     const currentPlanLower = currentPlan? currentPlan.toLowerCase().trim() : "";
     const targetCategory = getSubscriptionCategory(targetPlatform);
 
+    console.log("🔥 Current Plan:", currentPlanLower, "| Target Platform:", targetPlatform, "| Target Category:", targetCategory);
+
+    // Case 1: Koi plan nahi hai
     if(!currentPlanLower || currentPlanLower === 'none') {
         return targetCategory;
     }
 
+    // Case 2: Already All-in-One
     if(currentPlanLower.includes("all-in-one")) {
         return "all-in-one";
     }
 
+    // Case 3: Food plan hai
     if(currentPlanLower.includes("food") &&!currentPlanLower.includes("grocery") &&!currentPlanLower.includes("e-commerce")) {
         if(targetCategory === "quick-commerce-food") return "quick-commerce-food";
         if(targetCategory === "quick-commerce-grocery") return "both";
         if(targetCategory === "e-commerce") return "food-ecommerce";
     }
 
+    // Case 4: Grocery plan hai
     if(currentPlanLower.includes("grocery") &&!currentPlanLower.includes("food") &&!currentPlanLower.includes("e-commerce")) {
         if(targetCategory === "quick-commerce-grocery") return "quick-commerce-grocery";
         if(targetCategory === "quick-commerce-food") return "both";
         if(targetCategory === "e-commerce") return "grocery-ecommerce";
     }
 
+    // Case 5: E-commerce plan hai
     if(currentPlanLower.includes("e-commerce") || currentPlanLower.includes("ecommerce")) {
         if(targetCategory === "e-commerce") return "e-commerce";
         if(targetCategory === "quick-commerce-food") return "food-ecommerce";
         if(targetCategory === "quick-commerce-grocery") return "grocery-ecommerce";
     }
 
+    // Case 6: Both plan hai - koi bhi click = All-in-One
     if(currentPlanLower.includes("both")) {
         return "all-in-one";
     }
 
+    // Case 7: food-ecommerce ya grocery-ecommerce hai
     if(currentPlanLower.includes("food-ecommerce")) {
         if(targetCategory === "quick-commerce-grocery") return "all-in-one";
         return "food-ecommerce";
@@ -510,7 +447,7 @@ function getUpgradeCategory(targetPlatform){
     return targetCategory;
 }
 
-/* ================= 🔥 FILTER BUTTON HANDLERS ================= */
+/* ================= 🔥 FILTER BUTTON HANDLERS - V6.6 FINAL ================= */
 
 function handleMainFilter(plan){
     console.log("🔥 Main button clicked:", plan);
@@ -519,7 +456,7 @@ function handleMainFilter(plan){
     if(plan === "Quick Commerce"){
         subPlanRow.style.display = "flex";
         renderSubFilters();
-        currentFilter = "Food";
+        currentFilter = "Food"; // Default Food
     } else {
         subPlanRow.style.display = "none";
         currentFilter = plan;
@@ -536,10 +473,13 @@ function handleSubFilter(subplan){
     initDashboard();
 }
 
+/* ================= 🔥 FIX: ALWAYS SHOW ALL 3 SUB-TABS ================= */
+
 function renderSubFilters() {
   const subPlanRow = document.getElementById('subPlanFilters');
   if (!subPlanRow) return;
 
+  // 🔥 HAMESHA 3 BUTTONS DIKHAO - PLAN CHECK MAT KARO
   let html = `
     <button class="filter-btn ${currentFilter === 'Food'? 'active' : ''}" data-subplan="Food" onclick="handleSubFilter('Food')">Food</button>
     <button class="filter-btn ${currentFilter === 'Grocery'? 'active' : ''}" data-subplan="Grocery" onclick="handleSubFilter('Grocery')">Grocery</button>
@@ -558,9 +498,8 @@ function initFilterButtons(){
     const planLower = currentPlan? currentPlan.toLowerCase() : "";
     console.log("🔥 initFilterButtons planLower:", planLower);
 
+    // 🔥 FIX 4: FILTER LOGIC - DEFAULT SELECTION
     if(planLower.includes("all-in-one") || planLower.includes("all in one")){
-        currentFilter = "All-in-One";
-    } else if(planLower.includes("food") && planLower.includes("e-commerce") && planLower.includes("grocery")) {
         currentFilter = "All-in-One";
     } else if(planLower.includes("food") && planLower.includes("e-commerce")) {
         currentFilter = "E-Commerce";
@@ -573,7 +512,7 @@ function initFilterButtons(){
         setTimeout(() => {
             subPlanRow.style.display = "flex";
             renderSubFilters();
-            currentFilter = "Food";
+            currentFilter = "Both"; // 🔥 FOOD ki jagah BOTH
             updateFilterUI();
             initDashboard();
         }, 100);
@@ -607,6 +546,7 @@ function initFilterButtons(){
         });
     });
 
+    // 🔥 FIX: Quick Commerce pe hamesha sub-tabs dikhao
     if(currentFilter!== "Quick Commerce" &&!planLower.includes("food") &&!planLower.includes("grocery") &&!planLower.includes("both")){
         subPlanRow.style.display = "none";
     }
@@ -631,7 +571,7 @@ function updateFilterUI(){
     });
 }
 
-/* ================= DASHBOARD - UPGRADE BUTTON V7.4 ================= */
+/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V6.8 ================= */
 
 function initDashboard(){
     const tbody = document.getElementById("ordersTableBody");
@@ -643,7 +583,9 @@ function initDashboard(){
     const allowedPlatforms = getAllowedPlatforms(currentPlan);
     const filterPlatforms = getPlatformsFromFilter(currentFilter);
     console.log("🔥 Allowed Platforms:", allowedPlatforms);
+    console.log("🔥 Filter Platforms:", filterPlatforms);
 
+    // 🔥 FIX: Pehle sab orders banao, phir filter karo
     let allOrders = [];
     for(let i=0; i<20; i++){
         const allPlatforms = PLATFORM_CONFIG.all;
@@ -661,8 +603,10 @@ function initDashboard(){
         });
     }
 
+    // 🔥 FILTER: Sirf current filter ke orders dikhao
     let orders = allOrders.filter(o => filterPlatforms.includes(o.platform));
 
+    // Agar filter ke baad 0 hai to random se bharo
     if(orders.length === 0 && filterPlatforms.length > 0) {
         for(let i=0; i<8; i++){
             const name = filterPlatforms[Math.floor(Math.random()*filterPlatforms.length)];
@@ -717,39 +661,22 @@ function initDashboard(){
         <td class="${isHigh && o.isAllowed? "green" : ""}">₹${o.profit}</td>
         <td>
             <button class="btn accept"
-                    data-platform="${o.platform}"
-                    data-profit="${o.profit}"
-                    data-km="${o.km}"
-                    data-locked="${planLocked}"
-                    data-profit-locked="${profitLocked}"
                     ${profitLocked &&!planLocked? 'disabled' : ''}>
                 ${planLocked? 'Upgrade' : (profitLocked? 'Locked' : 'Accept')}
             </button>
         </td>
         `;
 
-        tbody.appendChild(tr);
-    });
-
-    // 🔥 FIX: Event delegation - buttons append ke baad lagao
-    document.querySelectorAll('.btn.accept').forEach(btn => {
-        btn.addEventListener('click', function() {
-            const platform = this.dataset.platform;
-            const profit = Number(this.dataset.profit);
-            const km = Number(this.dataset.km);
-            const planLocked = this.dataset.locked === 'true';
-            const profitLocked = this.dataset.profitLocked === 'true';
-
-            console.log("🔥🔥 BUTTON CLICKED:", {platform, profit, km, planLocked, profitLocked});
-
+        const btn = tr.querySelector("button");
+        btn.onclick = () => {
             if(planLocked){
-                let category = getUpgradeCategory(platform);
-                console.log("🔥 Platform:", platform, "| Final Category:", category);
+                let category = getUpgradeCategory(o.platform);
+                console.log("🔥 Platform:", o.platform, "| Final Category:", category);
 
                 let targetTab = 'ecom';
-                if(['Swiggy','Zomato'].includes(platform)) targetTab = 'food';
-                else if(['Zepto','Instamart','Blinkit'].includes(platform)) targetTab = 'grocery';
-                else if(['Amazon','Flipkart','Meesho','Myntra'].includes(platform)) targetTab = 'ecom';
+                if(['Swiggy','Zomato'].includes(o.platform)) targetTab = 'food';
+                else if(['Zepto','Instamart','Blinkit'].includes(o.platform)) targetTab = 'grocery';
+                else if(['Amazon','Flipkart','Meesho','Myntra'].includes(o.platform)) targetTab = 'ecom';
 
                 showToast(`Upgrade to ${category} plan`);
                 localStorage.setItem("allowUpgrade", "true");
@@ -763,25 +690,18 @@ function initDashboard(){
                 showToast("Low profit order complete karo ❌","error");
                 return;
             }
-            acceptOrder(km, profit, platform);
-        });
+            acceptOrder(parseFloat(o.km), o.profit, o.platform);
+        };
+        tbody.appendChild(tr);
     });
 }
 
-/* ================= ACCEPT ORDER - STATS FIX V7.4 ================= */
+/* ================= ACCEPT ORDER ================= */
 
 async function acceptOrder(orderKM,profit,platform){
-    console.log("🔥🔥🔥 ACCEPT ORDER CALLED:", {orderKM, profit, platform});
-
     localStorage.setItem("currentOrderProfit", profit);
     localStorage.setItem("currentOrderPlatform", platform);
-
-    // 🔥 Stats update
-    if(typeof updateLocalStats === 'function') {
-        updateLocalStats(platform, "accept");
-    } else {
-        console.error("🔥 updateLocalStats function not found!");
-    }
+    updateLocalStats(platform, "accept");
 
     try {
       const token = localStorage.getItem("token");
@@ -794,26 +714,17 @@ async function acceptOrder(orderKM,profit,platform){
       console.log('Stats update error:', err);
     }
 
-    const mapContainer = document.getElementById("mapContainer");
-    const ordersCard = document.getElementById("ordersCard");
-    const actionBar = document.getElementById("actionBar");
-
-    if(mapContainer) mapContainer.classList.add("map-full");
-    if(ordersCard) ordersCard.classList.add("fade");
+    document.getElementById("mapContainer").classList.add("map-full");
+    document.getElementById("ordersCard")?.classList.add("fade");
 
     setTimeout(()=>{
-        if(actionBar) actionBar.style.display="flex";
-        if(map) map.invalidateSize();
+        document.getElementById("actionBar").style.display="flex";
+        map.invalidateSize();
     },500);
 
     markers.forEach(m=>map.removeLayer(m));
     markers=[];
     if(routeLine) map.removeLayer(routeLine);
-
-    if(!navigator.geolocation) {
-        showToast("Location not supported ❌","error");
-        return;
-    }
 
     navigator.geolocation.getCurrentPosition(async pos=>{
         const user = [pos.coords.latitude,pos.coords.longitude];
@@ -854,13 +765,10 @@ async function acceptOrder(orderKM,profit,platform){
             routeLine = L.polyline([user,pickup,drop],{color:"red",weight:5}).addTo(map);
         }
         map.fitBounds(routeLine.getBounds(),{padding:[50,50]});
-    },(err)=>{
-        console.error("🔥 Geolocation error:", err);
-        showToast("Allow location ❌","error");
-    });
+    },()=>showToast("Allow location ❌","error"));
 }
 
-/* ================= ACTION - STATS FIX ================= */
+/* ================= ACTION ================= */
 
 function initActionFlow(){
     document.getElementById("pickupBtn").onclick = ()=>{
@@ -892,10 +800,7 @@ function initActionFlow(){
     document.getElementById("payBtn").onclick = async ()=>{
         const profit = parseInt(localStorage.getItem("currentOrderProfit") || "0");
         const platform = localStorage.getItem("currentOrderPlatform") || "";
-
-        console.log("🔥 PAY BUTTON: Profit:", profit, "Platform:", platform);
-
-        updateLocalStats(platform, "complete", profit); // 🔥 LOCAL STATS UPDATE
+        updateLocalStats(platform, "complete");
 
         try {
           const token = localStorage.getItem("token");
@@ -986,14 +891,14 @@ function initVerificationUI(){
         idTypeSelect.onchange = () => {
             const type = idTypeSelect.value;
 
-            if(type === 'aadhaar'){
+            if(type === 'Aadhar' || type === 'Aadhaar Card' || type === 'aadhaar'){
                 idNumberInput.type = 'text';
                 idNumberInput.inputMode = 'numeric';
                 idNumberInput.maxLength = 12;
-                idNumberInput.placeholder = 'Enter 12 digit Aadhaar';
+                idNumberInput.placeholder = 'Enter 12 digit Aadhar';
                 idNumberInput.value = '';
             }
-            else if(type === 'pan'){
+            else if(type === 'PAN' || type === 'PAN Card' || type === 'pan'){
                 idNumberInput.type = 'text';
                 idNumberInput.inputMode = 'text';
                 idNumberInput.maxLength = 10;
@@ -1002,14 +907,13 @@ function initVerificationUI(){
             }
         };
 
-        // 🔥 FIX: Duplicate line hata di
         idNumberInput.oninput = (e) => {
             const type = idTypeSelect.value;
 
-            if(type === 'aadhaar'){
+            if(type === 'Aadhar' || type === 'Aadhaar Card' || type === 'aadhaar'){
                 e.target.value = e.target.value.replace(/[^0-9]/g, '');
             }
-            else if(type === 'pan'){
+            else if(type === 'PAN' || type === 'PAN Card' || type === 'pan'){
                 e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
             }
         };
@@ -1017,16 +921,19 @@ function initVerificationUI(){
 }
 
 function validateId() {
-  const idType = document.getElementById("idType").value;
+  let idType = document.getElementById("idType").value;
   const idNum = document.getElementById("idNumber").value.toUpperCase();
 
-  if(idType === 'aadhaar') {
+  if(idType === 'Aadhaar Card' || idType === 'aadhaar') idType = 'Aadhar';
+  if(idType === 'PAN Card' || idType === 'pan') idType = 'PAN';
+
+  if(idType === 'Aadhar') {
     if(!/^\d{12}$/.test(idNum)) {
-      showToast('Aadhaar must be 12 digits only', 'error');
+      showToast('Aadhar must be 12 digits only', 'error');
       return false;
     }
   }
-  else if(idType === 'pan') {
+  else if(idType === 'PAN') {
     if(!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(idNum)) {
       showToast('PAN format: ABCDE1234F', 'error');
       return false;
@@ -1048,9 +955,8 @@ async function verifyUser(){
     const previewImg = document.getElementById("preview");
     const photo = previewImg.src;
 
-    // Backend ke liye format convert karo
-    if(idType === 'aadhaar') idType = 'Aadhar';
-    if(idType === 'pan') idType = 'PAN';
+    if(idType === 'Aadhaar Card' || idType === 'aadhaar') idType = 'Aadhar';
+    if(idType === 'PAN Card' || idType === 'pan') idType = 'PAN';
 
     if(!photo || photo.includes('149071.png')){
         showToast("Upload Profile Photo 📸", "error");
@@ -1077,7 +983,6 @@ async function verifyUser(){
 
         setTimeout(() => {
             document.getElementById("verifyModal").style.display = "none";
-            document.body.classList.remove("modal-open");
             location.reload();
         }, 1000);
     } catch (err) {
@@ -1093,11 +998,5 @@ function openVerify(){
 function logout(){
     localStorage.removeItem("token");
     localStorage.removeItem("userId");
-    localStorage.removeItem("vitaranStats");
     window.location.href="login.html";
 }
-
-// 🔥 GLOBAL FIX - BUTTON KE LIYE ZARURI
-window.initDashboard = initDashboard;
-window.acceptOrder = acceptOrder;
-window.updateLocalStats = updateLocalStats;
