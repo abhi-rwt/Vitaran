@@ -1,6 +1,6 @@
 /************************************************
  * Vitaran - FINAL PRO DASHBOARD V7.1 - STATS FIX
- * FIX: Stats calculated from orders array only, Grocery orders visible
+ * FIX: Stats from orders array, Orders from allowed platforms
  ************************************************/
 
 console.log("🔥🔥🔥 JS FILE V7.1 LOADED 🔥🔥🔥");
@@ -13,7 +13,7 @@ let markers = [];
 let routeLine;
 let currentStep = "pickup";
 let activeToast = null;
-let allGeneratedOrders = []; // 🔥 GLOBAL ARRAY
+let allGeneratedOrders = [];
 
 /* =========================================
    3-DASH MENU + DARK MODE SYSTEM
@@ -474,10 +474,10 @@ function initDashboard(){
         return;
     }
 
-    // 🔥 FIX: FILTER PLATFORMS SE ORDERS BANAO
+    // 🔥 FIX: ALLOWED PLATFORMS SE ORDERS BANAO
     if(allGeneratedOrders.length === 0) {
         for(let i=0; i<10; i++){
-            const name = filterPlatforms[Math.floor(Math.random()*filterPlatforms.length)];
+            const name = allowedPlatforms[Math.floor(Math.random()*allowedPlatforms.length)];
             const profit = Math.floor(Math.random()*90 + 10);
             const km = getSmartKM(name);
 
@@ -487,7 +487,7 @@ function initDashboard(){
                 amount: Math.floor(Math.random()*800 + 100),
                 km: km,
                 profit: profit,
-                isAllowed: allowedPlatforms.includes(name), // 🔥 PLAN SE CHECK
+                isAllowed: true,
                 status: 'pending'
             });
         }
