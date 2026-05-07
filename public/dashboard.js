@@ -379,13 +379,14 @@ function renderSubFilters() {
   `;
 }
 
-/* ================= FILTER BUTTONS INIT ================= */
+/* ================= FILTER BUTTONS INIT - FIXED ================= */
 
 function initFilterButtons(){
     const mainBtns = document.querySelectorAll('.main-plans.filter-btn');
     const subPlanRow = document.getElementById('subPlanFilters');
     const planLower = currentPlan? currentPlan.toLowerCase() : "";
 
+    // 🔥 FIX: DEFAULT FILTER SET KARO PEHLE
     if(planLower.includes("all-in-one") || planLower.includes("all in one")){
         currentFilter = "All-in-One";
     } else if(planLower.includes("food") && planLower.includes("e-commerce")) {
@@ -396,34 +397,24 @@ function initFilterButtons(){
         currentFilter = "E-Commerce";
     } else if(planLower.includes("both")){
         currentFilter = "Quick Commerce";
-        setTimeout(() => {
-            subPlanRow.style.display = "flex";
-            renderSubFilters();
-            currentFilter = "Food";
-            updateFilterUI();
-            initDashboard();
-        }, 100);
+        subPlanRow.style.display = "flex";
+        renderSubFilters();
+        currentFilter = "Both";
     } else if(planLower.includes("food")){
         currentFilter = "Quick Commerce";
-        setTimeout(() => {
-            subPlanRow.style.display = "flex";
-            renderSubFilters();
-            currentFilter = "Food";
-            updateFilterUI();
-            initDashboard();
-        }, 100);
+        subPlanRow.style.display = "flex";
+        renderSubFilters();
+        currentFilter = "Food";
     } else if(planLower.includes("grocery")){
         currentFilter = "Quick Commerce";
-        setTimeout(() => {
-            subPlanRow.style.display = "flex";
-            renderSubFilters();
-            currentFilter = "Grocery";
-            updateFilterUI();
-            initDashboard();
-        }, 100);
+        subPlanRow.style.display = "flex";
+        renderSubFilters();
+        currentFilter = "Grocery";
     } else {
-        currentFilter = "E-Commerce";
+        currentFilter = "E-Commerce"; // 🔥 DEFAULT
     }
+
+    console.log("🔥 Plan:", currentPlan, "| Auto Filter:", currentFilter);
 
     mainBtns.forEach(btn => {
         btn.addEventListener('click', function() {
@@ -438,16 +429,7 @@ function initFilterButtons(){
     updateFilterUI();
 }
 
-function updateFilterUI(){
-    document.querySelectorAll('.filter-btn').forEach(btn => {
-        btn.classList.remove('active');
-        if(btn.dataset.plan === currentFilter) btn.classList.add('active');
-        if(btn.dataset.plan === "Quick Commerce" && ["Food","Grocery","Both"].includes(currentFilter)) btn.classList.add('active');
-        if(btn.dataset.subplan === currentFilter) btn.classList.add('active');
-    });
-}
-
-/* ================= DASHBOARD - ORDERS TABLE SAME ================= */
+/* ================= DASHBOARD - ORDERS GENERATION FIX ================= */
 
 function initDashboard(){
     const tbody = document.getElementById("ordersTableBody");
@@ -457,59 +439,58 @@ function initDashboard(){
     const allowedPlatforms = getAllowedPlatforms(currentPlan);
     const filterPlatforms = getPlatformsFromFilter(currentFilter);
 
-    let allOrders = [];
-    for(let i=0; i<20; i++){
-        const allPlatforms = PLATFORM_CONFIG.all;
-        const name = allPlatforms[Math.floor(Math.random()*allPlatforms.length)];
-        const profit = Math.floor(Math.random()*90 + 10);
-        const km = getSmartKM(name);
+    console.log("🔥 Current Plan:", currentPlan, "| Filter:", currentFilter);
+    console.log("🔥 Allowed Platforms:", allowedPlatforms);
 
-        allOrders.push({
-            platform: name,
-            id: Math.floor(Math.random()*9000),
-            amount: Math.floor(Math.random()*800 + 100),
-            km: km,
-            profit: profit,
-            isAllowed: allowedPlatforms.includes(name)
-        });
+    if(!currentPlan || currentPlan === 'none' || currentPlan === 'No Plan' || allowedPlatforms.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" style="text-align:center;padding:40px;">
+                    <h3>No Plan Active</h3>
+                    <p>Please upgrade your plan to see orders</p>
+                    <button class="btn primary" onclick="window.location.href='plan.html'" style="margin-top:10px;">Upgrade Now</button>
+                </td>
+            </tr>
+        `;
+        allGeneratedOrders = [];
+        calculateStatsFromOrders();
+        return;
     }
 
-    let orders = allOrders.filter(o => filterPlatforms.includes(o.platform));
-
-    if(orders.length === 0 && filterPlatforms.length > 0) {
-        for(let i=0; i<8; i++){
-            const name = filterPlatforms[Math.floor(Math.random()*filterPlatforms.length)];
+    // 🔥 FIX: ORDERS HAMESHA BANAO AGAR EMPTY HAI
+    if(allGeneratedOrders.length === 0) {
+        console.log("🔥 Generating orders from allowed platforms:", allowedPlatforms);
+        for(let i=0; i<10; i++){
+            const name = allowedPlatforms[Math.floor(Math.random()*allowedPlatforms.length)];
             const profit = Math.floor(Math.random()*90 + 10);
             const km = getSmartKM(name);
 
-            orders.push({
+            allGeneratedOrders.push({
                 platform: name,
                 id: Math.floor(Math.random()*9000),
                 amount: Math.floor(Math.random()*800 + 100),
                 km: km,
                 profit: profit,
-                isAllowed: allowedPlatforms.includes(name)
+                isAllowed: true,
+                status: 'pending'
             });
         }
     }
 
+    let orders = allGeneratedOrders.filter(o => filterPlatforms.includes(o.platform));
     orders.sort((a,b)=>b.profit - a.profit);
 
+    console.log(`🔥 Showing ${orders.length} orders for ${currentFilter}`);
+
     if(orders.length === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="7" style="text-align:center;padding:20px;">
-                    No orders available for ${currentFilter}
-                </td>
-            </tr>
-        `;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:20px;">No orders available for ${currentFilter}</td></tr>`;
+        calculateStatsFromOrders();
         return;
     }
 
     orders.forEach((o,index)=>{
         const tr = document.createElement("tr");
         const isHigh = o.profit >= 50;
-
         if(index < 2 && o.isAllowed) tr.classList.add("high-profit-row");
         if(!o.isAllowed) tr.style.opacity = "0.7";
 
@@ -517,21 +498,15 @@ function initDashboard(){
         const profitLocked = (lastDelivered === "high" && isHigh);
 
         tr.innerHTML = `
-        <td>
-            <img src="${getLogo(o.platform)}" alt="${o.platform}">
-            ${o.platform}
-        </td>
+        <td><img src="${getLogo(o.platform)}" alt="${o.platform}"> ${o.platform}</td>
         <td>#VT${o.id}</td>
         <td>COD</td>
         <td>₹${o.amount}</td>
         <td>${o.km} KM</td>
         <td class="${isHigh && o.isAllowed? "green" : ""}">₹${o.profit}</td>
-        <td>
-            <button class="btn accept"
-                    ${profitLocked &&!planLocked? 'disabled' : ''}>
-                ${planLocked? 'Upgrade' : (profitLocked? 'Locked' : 'Accept')}
-            </button>
-        </td>
+        <td><button class="btn accept" ${profitLocked &&!planLocked? 'disabled' : ''}>
+            ${planLocked? 'Upgrade' : (profitLocked? 'Locked' : 'Accept')}
+        </button></td>
         `;
 
         const btn = tr.querySelector("button");
@@ -546,19 +521,16 @@ function initDashboard(){
                 showToast(`Upgrade to ${category} plan`);
                 localStorage.setItem("allowUpgrade", "true");
                 localStorage.setItem("upgradeTarget", targetTab);
-                setTimeout(()=>{
-                    window.location.href = `subscription.html?plan=${category}&tab=${targetTab}`;
-                }, 800);
+                setTimeout(()=>{ window.location.href = `subscription.html?plan=${category}&tab=${targetTab}`; }, 800);
                 return;
             }
-            if(profitLocked){
-                showToast("Low profit order complete karo ❌","error");
-                return;
-            }
-            acceptOrder(parseFloat(o.km), o.profit, o.platform);
+            if(profitLocked){ showToast("Low profit order complete karo ❌","error"); return; }
+            acceptOrder(parseFloat(o.km), o.profit, o.platform, o.id);
         };
         tbody.appendChild(tr);
     });
+
+    calculateStatsFromOrders();
 }
 
 /* ================= ACCEPT ORDER - 🔥 STATS UPDATE ================= */
