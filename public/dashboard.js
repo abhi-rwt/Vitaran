@@ -1,9 +1,9 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.8
- * FIX: Category filter now works for Food/Grocery
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.9
+ * FIX: Verify popup now works on first login
  ************************************************/
 
-console.log("🔥🔥🔥 JS FILE V6.8 LOADED 🔥🔥🔥");
+console.log("🔥🔥🔥 JS FILE V6.9 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -147,9 +147,9 @@ function updateStatsUI(){
     if(titleEl) titleEl.innerText = titles[currentStatsFilter] || "Dashboard Stats";
 }
 
-// 🔥 MAIN INIT - FIXED WITH DEBUG
+// 🔥 MAIN INIT - FIXED V6.9
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("🔥 Dashboard JS V6.8 DOM Loaded");
+    console.log("🔥 Dashboard JS V6.9 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -172,7 +172,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     try {
         const res = await fetch('/api/auth/me', {
             method: "POST",
-            headers: { "Content-Type":"application/json" },
+            headers: {
+                "Content-Type":"application/json",
+                "Cache-Control": "no-cache" // 🔥 FIX: No cache
+            },
             body: JSON.stringify({ token })
         });
 
@@ -182,23 +185,25 @@ document.addEventListener("DOMContentLoaded", async () => {
         console.log("🔥 API /api/auth/me Response:", data);
 
         const user = data.user || data;
-        console.log("🔥 User Plan from API:", user.plan);
+        console.log("🔥 User Plan:", user.plan, "| Verified:", user.isVerified);
 
         const userId = user._id;
         localStorage.setItem('userId', userId);
 
-        // 🔥 FIX 1: PLAN BADGE WITH ARROW
         currentPlan = user.plan;
         updatePlanBadge(user.plan);
         console.log("🔥 currentPlan set to:", currentPlan);
 
-        if (user.isFirstLogin &&!user.isVerified) {
+        // 🔥 FIX: Sirf isVerified check kar, isFirstLogin ignore
+        if (!user.isVerified) {
+            console.log("🔥 User not verified, showing popup");
             document.getElementById("ordersCard").style.display = "none";
             document.getElementById("profileNotice").style.display = "flex";
             document.getElementById("verifyModal").style.display = "flex";
             document.body.classList.add("modal-open");
             initFilterButtons();
         } else {
+            console.log("🔥 User verified, showing orders");
             document.getElementById("profileNotice").style.display = "none";
             document.getElementById("verifyModal").style.display = "none";
             document.getElementById("ordersCard").style.display = "block";
@@ -207,7 +212,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             const userPhoto = document.getElementById("userPhoto");
             if(userPhoto && user.photo) userPhoto.src = user.photo;
 
-            loadUserStats(); // 🔥 await hata diya
+            loadUserStats();
             initFilterButtons();
             initDashboard();
         }
@@ -345,7 +350,6 @@ function getLogo(name){
     };
     return `/logos/${map[name] || "default.png"}`;
 }
-
 // 🔥 FIX 2: GET ALLOWED PLATFORMS - FOOD-ECOMMERCE SUPPORT
 function getAllowedPlatforms(plan){
     if(!plan) return [];
