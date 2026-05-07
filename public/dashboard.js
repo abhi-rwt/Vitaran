@@ -261,7 +261,15 @@ document.addEventListener("DOMContentLoaded", async () => {
         updatePlanBadge(user.plan);
         // console.log("🔥 currentPlan set to:", currentPlan);
 
-        if (user.isFirstLogin &&!user.isVerified) {
+        const hasSubscription = user.subscription && user.subscription !== '';
+        if (!hasSubscription) {
+            document.getElementById("ordersCard").style.display = "none";
+            document.getElementById("profileNotice").style.display = "none";
+            document.getElementById("verifyModal").style.display = "none";
+            document.body.classList.add("modal-open");
+            showSubscriptionModal();
+            initFilterButtons();
+        } else if (user.isFirstLogin && !user.isVerified) {
             document.getElementById("ordersCard").style.display = "none";
             document.getElementById("profileNotice").style.display = "flex";
             document.getElementById("verifyModal").style.display = "flex";
@@ -1129,6 +1137,78 @@ async function verifyUser(){
 function openVerify(){
     document.getElementById("verifyModal").style.display = "flex";
     document.body.classList.add("modal-open");
+}
+
+function showSubscriptionModal(){
+    const modal = document.getElementById("subscriptionModal");
+    if(!modal) return;
+    modal.style.display = "flex";
+    document.body.classList.add("modal-open");
+}
+
+function closeSubscriptionModal(){
+    const modal = document.getElementById("subscriptionModal");
+    if(modal) modal.style.display = "none";
+    document.body.classList.remove("modal-open");
+}
+
+async function submitSubscriptionForm(){
+    const name = document.getElementById("subName").value.trim();
+    const phone = document.getElementById("subPhone").value.trim();
+    const address = document.getElementById("subAddress").value.trim();
+    const subscription = document.getElementById("subPlan").value;
+
+    if(!name || !phone || !address || !subscription){
+        showToast("Please fill all fields", "error");
+        return;
+    }
+    if(!/^[0-9]{10}$/.test(phone)){
+        showToast("Phone must be 10 digits", "error");
+        return;
+    }
+
+    const token = localStorage.getItem("token");
+    if(!token){
+        showToast("Authentication required", "error");
+        window.location.href = "login.html";
+        return;
+    }
+
+    try {
+        const res = await fetch("/api/auth/complete-profile", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token, name, phone, address, subscription })
+        });
+
+        const data = await res.json();
+        if(!res.ok || !data.success){
+            throw new Error(data.error || "Subscription submission failed");
+        }
+
+        const updatedUser = data.user || {};
+        localStorage.setItem('user', JSON.stringify(updatedUser));
+        localStorage.setItem('userCacheTime', Date.now());
+        if(updatedUser._id) localStorage.setItem('userId', updatedUser._id);
+        currentUserId = updatedUser._id || currentUserId;
+        currentPlan = updatedUser.plan || currentPlan;
+        updatePlanBadge(currentPlan);
+        closeSubscriptionModal();
+
+        document.getElementById("profileNotice").style.display = "none";
+        document.getElementById("ordersCard").style.display = "block";
+        document.body.classList.remove("modal-open");
+
+        await loadUserStats();
+        loadUserLockState();
+        loadDutyStatus();
+        initFilterButtons();
+        initDashboard();
+
+        showToast("Subscription saved successfully!");
+    } catch (err) {
+        showToast(err.message || "Subscription failed", "error");
+    }
 }
 
 function logout(){

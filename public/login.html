@@ -63,13 +63,14 @@ async function login(e){
       email: email,
       name: email.split('@')[0],
       profileCompleted: false,
-      plan: "none"
+      plan: "none",
+      subscription: null
     }));
     localStorage.setItem("userCacheTime", Date.now());
     
     showToast("Login Success! ✅");
     setTimeout(() => {
-      window.location.href = "complete-profile.html";
+      window.location.href = "/dashboard.html";
     }, 500);
   } else {
     showModal("Password min 6 characters hona chahiye");
