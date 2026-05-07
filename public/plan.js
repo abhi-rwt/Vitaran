@@ -1,4 +1,34 @@
 // Menu + Dark Mode
+/* =========================================
+   🔥 NORMALIZE PLAN NAME - Strip duration + standardize format
+========================================= */
+
+function normalizePlanName(planName) {
+    if (!planName || planName === 'none' || planName === '') return null;
+
+    let p = planName.trim().toLowerCase();
+
+    // Remove duration patterns: "1 Month", "3 Months", "1 Year", "1 Year" etc
+    p = p.replace(/\d+\s*(months?|years?)/gi, '').trim();
+
+    // Handle variations of Food + Grocery / Both
+    if (p.includes('food') && p.includes('grocery')) {
+        return 'both';
+    }
+    if (p === 'both' || p === 'quick commerce') {
+        return 'both';
+    }
+
+    // Handle exact matches
+    if (p === 'all-in-one' || p === 'all in one') return 'all-in-one';
+    if (p === 'e-commerce' || p === 'ecommerce') return 'e-commerce';
+    if (p === 'food') return 'quick-commerce-food';
+    if (p === 'grocery') return 'quick-commerce-grocery';
+    if (p === 'both') return 'both';
+
+    return null;
+}
+
 function toggleMenu() {
     document.getElementById('dropdown').classList.toggle('show');
 }
@@ -57,19 +87,18 @@ function getPlanInfo(planName) {
         p = p.replace(/\d+\s*months?/i, '').trim();
     } else if(yearMatch) {
         duration = parseInt(yearMatch[1]) * 12;
-        validityDays = parseInt(yearMatch[1]) * 365; // 🔥 365 DAYS
+        validityDays = parseInt(yearMatch[1]) * 365;
         displayValidity = `${yearMatch[1]} ${yearMatch[1] === '1'? 'Year' : 'Years'}`;
         p = p.replace(/\d+\s*years?/i, '').trim();
     }
 
-    let basePlanKey = null;
-    if(p === 'all-in-one' || p === 'all in one') basePlanKey = 'all-in-one';
-    else if(p === 'e-commerce' || p === 'ecommerce') basePlanKey = 'e-commerce';
-    else if(p === 'food') basePlanKey = 'quick-commerce-food';
-    else if(p === 'grocery') basePlanKey = 'quick-commerce-grocery';
-    else if(p === 'both') basePlanKey = 'both';
+    // Use normalizePlanName to handle all variations
+    const basePlanKey = normalizePlanName(planName);
 
-    if(!basePlanKey ||!PLAN_PRICES[basePlanKey]) return null;
+    if(!basePlanKey ||!PLAN_PRICES[basePlanKey]) {
+        console.log("🔥 Invalid plan name:", planName, "| Normalized:", basePlanKey);
+        return null;
+    }
 
     const planPrices = PLAN_PRICES[basePlanKey];
     const price = planPrices[duration + 'm'] || planPrices['1m'];
@@ -94,8 +123,9 @@ function getUserPlans(user) {
         return user.plan.split(',').map(p => p.trim());
     }
     if(user.plan) {
-        const p = user.plan.toLowerCase().trim();
-        if(p === 'both' || p.startsWith('both ')) {
+        const normalized = normalizePlanName(user.plan);
+        // If it's "both", split into individual plans; otherwise return as-is
+        if(normalized === 'both') {
             const duration = user.plan.match(/\d+\s*month|\d+\s*year/i)?.[0] || '3 Month';
             return [`Food ${duration}`, `Grocery ${duration}`];
         }

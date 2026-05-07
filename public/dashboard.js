@@ -191,20 +191,21 @@ function updatePlanBadge(plan) {
     if (!planBadge) return;
 
     let displayPlan = plan || 'No Plan';
-    const planLower = plan? plan.toLowerCase() : '';
+    const normalized = normalizePlanName(plan);
+    console.log("🔥 updatePlanBadge - Plan:", plan, "| Normalized:", normalized);
 
-    if (planLower.includes('food') && planLower.includes('e-commerce')) {
-        displayPlan = 'Food → E-commerce Active';
-    } else if (planLower.includes('grocery') && planLower.includes('e-commerce')) {
-        displayPlan = 'Grocery → E-commerce Active';
-    } else if (planLower.includes('food') && planLower.includes('grocery') && planLower.includes('e-commerce')) {
+    if (normalized === 'all-in-one') {
         displayPlan = 'All-in-One Active';
-    } else if (planLower.includes('both')) {
+    } else if (normalized === 'both') {
         displayPlan = 'Food + Grocery Active';
-    } else if (planLower.includes('all-in-one')) {
-        displayPlan = 'All-in-One Active';
+    } else if (normalized === 'e-commerce') {
+        displayPlan = 'E-Commerce Active';
+    } else if (normalized === 'quick-commerce-food') {
+        displayPlan = 'Food Delivery Active';
+    } else if (normalized === 'quick-commerce-grocery') {
+        displayPlan = 'Grocery Delivery Active';
     } else {
-        displayPlan = plan + ' Active';
+        displayPlan = (plan || 'No Plan') + ' Active';
     }
 
     planBadge.textContent = displayPlan;
@@ -295,6 +296,36 @@ const PLATFORM_CONFIG = {
     all: ["Amazon","Flipkart","Meesho","Myntra","Swiggy","Zomato","Zepto","Instamart","Blinkit"]
 };
 
+/* =========================================
+   🔥 NORMALIZE PLAN NAME - Strip duration + standardize format
+========================================= */
+
+function normalizePlanName(planName) {
+    if (!planName || planName === 'none' || planName === '') return null;
+
+    let p = planName.trim().toLowerCase();
+
+    // Remove duration patterns: "1 Month", "3 Months", "1 Year", "1 Year" etc
+    p = p.replace(/\d+\s*(months?|years?)/gi, '').trim();
+
+    // Handle variations of Food + Grocery / Both
+    if (p.includes('food') && p.includes('grocery')) {
+        return 'both';
+    }
+    if (p === 'both' || p === 'quick commerce') {
+        return 'both';
+    }
+
+    // Handle exact matches
+    if (p === 'all-in-one' || p === 'all in one') return 'all-in-one';
+    if (p === 'e-commerce' || p === 'ecommerce') return 'e-commerce';
+    if (p === 'food') return 'quick-commerce-food';
+    if (p === 'grocery') return 'quick-commerce-grocery';
+    if (p === 'both') return 'both';
+
+    return null;
+}
+
 // 🔥 FIX: updateLocalStats AB PLATFORM_CONFIG KE NEECHE HAI
 function updateLocalStats(platform, action) {
     console.log("🔥 updateLocalStats:", platform, action);
@@ -349,38 +380,27 @@ function getLogo(name){
 // 🔥 FIX 2: GET ALLOWED PLATFORMS - FOOD-ECOMMERCE SUPPORT
 function getAllowedPlatforms(plan){
     if(!plan) return [];
-    plan = plan.toString().toLowerCase().trim();
-    console.log("🔥 getAllowedPlatforms input:", plan);
+    
+    const normalized = normalizePlanName(plan);
+    console.log("🔥 getAllowedPlatforms input:", plan, "| Normalized:", normalized);
 
-    if(plan.includes("all-in-one") || plan.includes("all in one")) {
+    if(normalized === 'all-in-one') {
         console.log("🔥 Allowed: ALL");
         return PLATFORM_CONFIG.all;
     }
-    if(plan.includes("food") && plan.includes("grocery") && !plan.includes("e-commerce")) {
+    if(normalized === 'both') {
         console.log("🔥 Allowed: BOTH - Food + Grocery");
         return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.grocery];
     }
-    if(plan.includes("food") && plan.includes("e-commerce")) {
-        console.log("🔥 Allowed: FOOD + E-COMMERCE");
-        return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.ecommerce];
-    }
-    if(plan.includes("grocery") && plan.includes("e-commerce")) {
-        console.log("🔥 Allowed: GROCERY + E-COMMERCE");
-        return [...PLATFORM_CONFIG.grocery,...PLATFORM_CONFIG.ecommerce];
-    }
-    if(plan.includes("e-commerce") || plan.includes("ecommerce")) {
+    if(normalized === 'e-commerce') {
         console.log("🔥 Allowed: E-COMMERCE");
         return PLATFORM_CONFIG.ecommerce;
     }
-    if(plan.includes("both")) {
-        console.log("🔥 Allowed: BOTH - Food + Grocery");
-        return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.grocery];
-    }
-    if(plan.includes("food")) {
+    if(normalized === 'quick-commerce-food') {
         console.log("🔥 Allowed: FOOD");
         return PLATFORM_CONFIG.food;
     }
-    if(plan.includes("grocery")) {
+    if(normalized === 'quick-commerce-grocery') {
         console.log("🔥 Allowed: GROCERY");
         return PLATFORM_CONFIG.grocery;
     }
@@ -503,35 +523,31 @@ function initFilterButtons(){
     const mainBtns = document.querySelectorAll('.main-plans.filter-btn');
     const subPlanRow = document.getElementById('subPlanFilters');
 
-    const planLower = currentPlan? currentPlan.toLowerCase() : "";
-    console.log("🔥 initFilterButtons planLower:", planLower);
+    const normalized = normalizePlanName(currentPlan);
+    console.log("🔥 initFilterButtons - Plan:", currentPlan, "| Normalized:", normalized);
 
-    if(planLower.includes("all-in-one") || planLower.includes("all in one")){
+    if(normalized === "all-in-one"){
         currentFilter = "All-in-One";
-    } else if(planLower.includes("food") && planLower.includes("e-commerce")) {
-        currentFilter = "E-Commerce";
-    } else if(planLower.includes("grocery") && planLower.includes("e-commerce")) {
-        currentFilter = "E-Commerce";
-    } else if(planLower.includes("e-commerce") || planLower.includes("ecommerce")){
-        currentFilter = "E-Commerce";
-    } else if((planLower.includes("both")) || (planLower.includes("food") && planLower.includes("grocery") && !planLower.includes("e-commerce"))){
+    } else if(normalized === "both"){
         currentFilter = "Both";
         subPlanRow.style.display = "flex";
         renderSubFilters();
         updateFilterUI();
         initDashboard();
-    } else if(planLower.includes("food")){
+    } else if(normalized === "quick-commerce-food"){
         currentFilter = "Food";
         subPlanRow.style.display = "flex";
         renderSubFilters();
         updateFilterUI();
         initDashboard();
-    } else if(planLower.includes("grocery")){
+    } else if(normalized === "quick-commerce-grocery"){
         currentFilter = "Grocery";
         subPlanRow.style.display = "flex";
         renderSubFilters();
         updateFilterUI();
         initDashboard();
+    } else if(normalized === "e-commerce"){
+        currentFilter = "E-Commerce";
     } else {
         currentFilter = "E-Commerce";
     }
@@ -544,7 +560,7 @@ function initFilterButtons(){
         });
     });
 
-    if(currentFilter!== "Quick Commerce" &&!planLower.includes("food") &&!planLower.includes("grocery") &&!planLower.includes("both")){
+    if(currentFilter!== "Quick Commerce" && normalized !== "both" && normalized !== "quick-commerce-food" && normalized !== "quick-commerce-grocery"){
         subPlanRow.style.display = "none";
     }
 
