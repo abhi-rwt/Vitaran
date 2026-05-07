@@ -3,6 +3,43 @@
  * NUCLEAR FIX: Clear stale data + Force E-Commerce
  ************************************************/
 
+console.time('PageLoad');
+
+/* =========================================
+   CACHED USER FETCH - Performance Optimization
+========================================= */
+
+async function getCachedUser() {
+    const cachedUser = localStorage.getItem('user');
+    const cacheTime = localStorage.getItem('userCacheTime');
+    const now = Date.now();
+
+    // Use cache if less than 5 minutes old
+    if (cachedUser && cacheTime && (now - cacheTime < 5 * 60 * 1000)) {
+        return JSON.parse(cachedUser);
+    } else {
+        // Fetch fresh and cache it
+        const token = localStorage.getItem("token");
+        if (!token) throw new Error('No token');
+
+        const response = await fetch('/api/auth/me', {
+            method: "POST",
+            headers: { "Content-Type":"application/json" },
+            body: JSON.stringify({ token })
+        });
+
+        if (!response.ok) throw new Error('API failed');
+
+        const data = await response.json();
+        const user = data.user || data;
+
+        localStorage.setItem('user', JSON.stringify(user));
+        localStorage.setItem('userCacheTime', now);
+
+        return user;
+    }
+}
+
 /* =========================================
    🔥 NORMALIZE PLAN NAME - Strip duration + standardize format
 ========================================= */
@@ -45,9 +82,9 @@ function formatDate(dateStr) {
 // BUG 3 FIX: Support multiple separate plans (don't auto-merge)
 // BUG 4 FIX: Only show All-in-One if user.plan === "all-in-one", not auto-merge
 function showCurrentPlan(user) {
-    console.log('Plan from API:', user.plan);
-    console.log('Subscriptions array:', user.subscriptions);
-    console.log('Plans array:', user.plans);
+    // console.log('Plan from API:', user.plan);
+    // console.log('Subscriptions array:', user.subscriptions);
+    // console.log('Plans array:', user.plans);
 
     const container = document.querySelector('.subscription-box');
     const normalized = normalizePlanName(user.plan);
@@ -57,11 +94,11 @@ function showCurrentPlan(user) {
     
     if (Array.isArray(user.subscriptions) && user.subscriptions.length > 0) {
         // Backend sends subscriptions array - show each separately
-        console.log("🔥 User has multiple subscriptions array:", user.subscriptions);
+        // console.log("🔥 User has multiple subscriptions array:", user.subscriptions);
         plansToShow = user.subscriptions;
     } else if (Array.isArray(user.plans) && user.plans.length > 0) {
         // Backend sends plans array - show each separately
-        console.log("🔥 User has multiple plans array:", user.plans);
+        // console.log("🔥 User has multiple plans array:", user.plans);
         plansToShow = user.plans;
     } else if (user.plan && user.plan !== 'none') {
         // Single plan - wrap in array
@@ -164,7 +201,7 @@ function showCurrentPlan(user) {
         </div>
     `;
 
-    console.log("🔥 Showing current plan(s):", user.plan, "| Plans array:", user.plans, "| Normalized:", normalized);
+    // console.log("🔥 Showing current plan(s):", user.plan, "| Plans array:", user.plans, "| Normalized:", normalized);
 }
 
 function upgradePlan() {
@@ -297,24 +334,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
         const token = localStorage.getItem('token');
         if (!token) {
-            console.log('No token found, redirecting to login');
+            // console.log('No token found, redirecting to login');
             window.location.href = '/login.html';
             return;
         }
 
         // Now safe to call API
-        const response = await fetch('/api/auth/me', {
-            method: "POST",
-            headers: { "Content-Type":"application/json" },
-            body: JSON.stringify({ token })
-        });
-        
-        if (!response.ok) {
-            throw new Error('API failed');
-        }
-        
-        const data = await response.json();
-        console.log('API Response:', data);
+        const user = await getCachedUser();
+        console.log('API Response:', { user }); // Keep for debugging
 
         const allowUpgrade = localStorage.getItem("allowUpgrade");
 
@@ -324,9 +351,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             localStorage.removeItem("allowUpgrade");
         }
 
-        if (data.success && data.user.plan && data.user.plan !== 'none' && allowUpgrade !== 'true') {
-            console.log("🔥 User has active plan:", data.user.plan);
-            showCurrentPlan(data.user);
+        if (user.plan && user.plan !== 'none' && allowUpgrade !== 'true') {
+            // console.log("🔥 User has active plan:", user.plan);
+            showCurrentPlan(user);
             return; // Don't show purchase options
         }
 
@@ -336,7 +363,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const urlParams = new URLSearchParams(window.location.search);
         const tabParam = urlParams.get('tab');
 
-        console.log("🔥 FINAL CHECK | Tab:", tabParam, "| Upgrade:", allowUpgrade);
+        // console.log("🔥 FINAL CHECK | Tab:", tabParam, "| Upgrade:", allowUpgrade);
 
         // 🔥 NUCLEAR FIX 2: Sirf upgrade flow mein Quick Commerce kholo
         if(allowUpgrade === 'true' && tabParam === 'food') {
@@ -365,3 +392,5 @@ document.addEventListener('DOMContentLoaded', async () => {
         }, 1500);
     }
 });
+
+console.timeEnd('PageLoad');

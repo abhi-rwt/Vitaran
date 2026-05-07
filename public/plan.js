@@ -1,4 +1,41 @@
 // Menu + Dark Mode
+console.time('PageLoad');
+
+/* =========================================
+   CACHED USER FETCH - Performance Optimization
+========================================= */
+
+async function getCachedUser() {
+    const cachedUser = localStorage.getItem('user');
+    const cacheTime = localStorage.getItem('userCacheTime');
+    const now = Date.now();
+
+    // Use cache if less than 5 minutes old
+    if (cachedUser && cacheTime && (now - cacheTime < 5 * 60 * 1000)) {
+        return JSON.parse(cachedUser);
+    } else {
+        // Fetch fresh and cache it
+        const token = localStorage.getItem("token");
+        if (!token) throw new Error('No token');
+
+        const res = await fetch('/api/auth/me', {
+            method: "POST",
+            headers: { "Content-Type":"application/json" },
+            body: JSON.stringify({ token })
+        });
+
+        if (!res.ok) throw new Error('Auth failed');
+
+        const data = await res.json();
+        const user = data.user || data;
+
+        localStorage.setItem('user', JSON.stringify(user));
+        localStorage.setItem('userCacheTime', now);
+
+        return user;
+    }
+}
+
 /* =========================================
    🔥 NORMALIZE PLAN NAME - Strip duration + standardize format
 ========================================= */
@@ -93,7 +130,7 @@ function getPlanInfo(planName, userApiData = null) {
     const basePlanKey = normalizePlanName(planName);
 
     if(!basePlanKey ||!PLAN_PRICES[basePlanKey]) {
-        console.log("🔥 Invalid plan name:", planName, "| Normalized:", basePlanKey);
+        // console.log("🔥 Invalid plan name:", planName, "| Normalized:", basePlanKey);
         return null;
     }
 
@@ -103,7 +140,7 @@ function getPlanInfo(planName, userApiData = null) {
     // 🔥 If API provides planPrice, use that instead (for "both" plan with combined price)
     if(userApiData && userApiData.planPrice) {
         price = userApiData.planPrice;
-        console.log("🔥 Using API planPrice:", price, "for plan:", basePlanKey);
+        // console.log("🔥 Using API planPrice:", price, "for plan:", basePlanKey);
     }
 
     const planDetails = PLAN_DATA[basePlanKey];
@@ -242,17 +279,24 @@ document.addEventListener("DOMContentLoaded", async () => {
         return;
     }
 
+    // Show skeleton loader immediately
+    const plansContainer = document.getElementById('plansContainer');
+    plansContainer.innerHTML = `
+        <div class="current-plan-card skeleton">
+            <div class="skeleton-title"></div>
+            <div class="skeleton-text"></div>
+            <div class="skeleton-text short"></div>
+        </div>
+        <div class="current-plan-card skeleton">
+            <div class="skeleton-title"></div>
+            <div class="skeleton-text"></div>
+            <div class="skeleton-text short"></div>
+        </div>
+    `;
+
     try {
-        const res = await fetch('/api/auth/me', {
-            method: "POST",
-            headers: { "Content-Type":"application/json" },
-            body: JSON.stringify({ token })
-        });
-
-        const data = await res.json();
-        const user = data.user || data;
-
-        console.log("🔥 FULL USER DATA:", user);
+        const user = await getCachedUser();
+        // console.log("🔥 FULL USER DATA:", user);
 
         const plansContainer = document.getElementById('plansContainer');
         plansContainer.innerHTML = '';
@@ -312,7 +356,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             const daysLeftText = daysLeft > 0? `${daysLeft} days left` : 'Expired';
             const daysLeftColor = daysLeft > 7? '#00a65a' : daysLeft > 0? '#ff9800' : '#ff3d00';
 
-            console.log("🔥 Rendering plan:", planName, "| Normalized:", normalizePlanName(planName));
+// console.log("🔥 Rendering plan:", planName, "| Normalized:", normalizePlanName(planName));
 
             const planCard = `
                 <div class="current-plan-card">
@@ -366,4 +410,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             </div>
         `;
     }
-});
+});c o n s o l e . t i m e E n d ( ' P a g e L o a d ' ) ; 
+ 
+ c o n s o l e . t i m e E n d ( ' P a g e L o a d ' ) ; 
+ 
+ 

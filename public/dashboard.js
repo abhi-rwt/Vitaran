@@ -3,7 +3,10 @@
  * FIX: Stats category update + Both plan default + Function order fixed
  ************************************************/
 
-console.log("🔥🔥🔥 JS FILE V6.9 LOADED 🔥🔥🔥");
+console.time('PageLoad');
+
+// Remove console.logs for production
+// console.log("🔥🔥🔥 JS FILE V6.9 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -40,8 +43,39 @@ window.onclick = function(e) {
 }
 
 /* =========================================
-   STATS SYSTEM - 🔥 FIXED BACKEND COMPATIBLE
+   CACHED USER FETCH - Performance Optimization
 ========================================= */
+
+async function getCachedUser() {
+    const cachedUser = localStorage.getItem('user');
+    const cacheTime = localStorage.getItem('userCacheTime');
+    const now = Date.now();
+
+    // Use cache if less than 5 minutes old
+    if (cachedUser && cacheTime && (now - cacheTime < 5 * 60 * 1000)) {
+        return JSON.parse(cachedUser);
+    } else {
+        // Fetch fresh and cache it
+        const token = localStorage.getItem("token");
+        if (!token) throw new Error('No token');
+
+        const res = await fetch('/api/auth/me', {
+            method: "POST",
+            headers: { "Content-Type":"application/json" },
+            body: JSON.stringify({ token })
+        });
+
+        if (!res.ok) throw new Error('Auth failed');
+
+        const data = await res.json();
+        const user = data.user || data;
+
+        localStorage.setItem('user', JSON.stringify(user));
+        localStorage.setItem('userCacheTime', now);
+
+        return user;
+    }
+}
 
 let stats = {
   totalOrders: 0,
@@ -59,39 +93,39 @@ let statsByCategory = {
 
 function saveLocalStats() {
   if (!currentUserId) {
-    console.log("🔥 saveLocalStats: No userId available");
+    // console.log("🔥 saveLocalStats: No userId available");
     return;
   }
 
   try {
     localStorage.setItem(`statsByCategory_${currentUserId}`, JSON.stringify(statsByCategory));
     localStorage.setItem(`stats_${currentUserId}`, JSON.stringify(stats));
-    console.log("🔥 Saved user-specific stats for user", currentUserId, ":", statsByCategory);
+    // console.log("🔥 Saved user-specific stats for user", currentUserId, ":", statsByCategory);
   } catch (err) {
-    console.log("🔥 saveLocalStats error:", err);
+    // console.log("🔥 saveLocalStats error:", err);
   }
 }
 
 function loadUserLockState() {
   if (!currentUserId) {
-    console.log("🔥 loadUserLockState: No userId available yet");
+    // console.log("🔥 loadUserLockState: No userId available yet");
     return;
   }
 
   // 🔥 BUG 2 FIX: Load user-specific lock state
   lastDelivered = localStorage.getItem(`lastDelivered_${currentUserId}`) || "none";
-  console.log("🔥 Loaded user-specific lock state for user", currentUserId, ":", lastDelivered);
+  // console.log("🔥 Loaded user-specific lock state for user", currentUserId, ":", lastDelivered);
 }
 
 function loadDutyStatus() {
   if (!currentUserId) {
-    console.log("🔥 loadDutyStatus: No userId available yet");
+    // console.log("🔥 loadDutyStatus: No userId available yet");
     return;
   }
 
   // 🔥 BUG 5 FIX: Load user-specific duty status
   dutyStatus = localStorage.getItem(`dutyStatus_${currentUserId}`) || 'off';
-  console.log("🔥 Loaded duty status for user", currentUserId, ":", dutyStatus);
+  // console.log("🔥 Loaded duty status for user", currentUserId, ":", dutyStatus);
   updateDutyButton();
 }
 
@@ -99,7 +133,7 @@ function toggleDutyStatus() {
   // 🔥 BUG 5 FIX: Toggle on/off duty with user-specific storage
   dutyStatus = dutyStatus === 'on' ? 'off' : 'on';
   localStorage.setItem(`dutyStatus_${currentUserId}`, dutyStatus);
-  console.log("🔥 Duty status toggled to:", dutyStatus);
+  // console.log("🔥 Duty status toggled to:", dutyStatus);
   updateDutyButton();
   updateOrdersVisibility();
 }
@@ -132,7 +166,7 @@ function updateOrdersVisibility() {
 
 async function loadUserStats() {
   if (!currentUserId) {
-    console.log("🔥 loadUserStats: No userId available yet");
+    // console.log("🔥 loadUserStats: No userId available yet");
     return;
   }
 
@@ -160,16 +194,29 @@ async function loadUserStats() {
   }
 
   stats = statsByCategory.all || stats;
-  console.log("🔥 Loaded user-specific stats for user", currentUserId, ":", statsByCategory);
+  // console.log("🔥 Loaded user-specific stats for user", currentUserId, ":", statsByCategory);
   updateStatsUI();
 }
 
+let statsElements = null; // Cache DOM elements
+
 function updateStatsUI(){
+    // Cache elements on first call
+    if (!statsElements) {
+        statsElements = {
+            total: document.getElementById("stat-total"),
+            active: document.getElementById("stat-active"),
+            completed: document.getElementById("stat-completed"),
+            earnings: document.getElementById("stat-earnings"),
+            title: document.getElementById("statsTitle")
+        };
+    }
+
     const currentStats = statsByCategory[currentStatsFilter] || stats || {};
-    document.getElementById("stat-total").innerText = currentStats.totalOrders || 0;
-    document.getElementById("stat-active").innerText = currentStats.active || 0;
-    document.getElementById("stat-completed").innerText = currentStats.completed || 0;
-    document.getElementById("stat-earnings").innerText = `₹${currentStats.earnings || 0}`;
+    statsElements.total.textContent = currentStats.totalOrders || 0;
+    statsElements.active.textContent = currentStats.active || 0;
+    statsElements.completed.textContent = currentStats.completed || 0;
+    statsElements.earnings.textContent = `₹${currentStats.earnings || 0}`;
 
     const titles = {
         all: "Dashboard Stats",
@@ -177,13 +224,12 @@ function updateStatsUI(){
         food: "Food Delivery Stats",
         grocery: "Grocery Delivery Stats"
     };
-    const titleEl = document.getElementById("statsTitle");
-    if(titleEl) titleEl.innerText = titles[currentStatsFilter] || "Dashboard Stats";
+    if (statsElements.title) statsElements.title.textContent = titles[currentStatsFilter] || "Dashboard Stats";
 }
 
 // 🔥 MAIN INIT - FIXED WITH DEBUG
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("🔥 Dashboard JS V6.9 DOM Loaded");
+    // console.log("🔥 Dashboard JS V6.9 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -204,19 +250,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     try {
-        const res = await fetch('/api/auth/me', {
-            method: "POST",
-            headers: { "Content-Type":"application/json" },
-            body: JSON.stringify({ token })
-        });
-
-        if (!res.ok) throw new Error('Auth failed');
-
-        const data = await res.json();
-        console.log("🔥 API /api/auth/me Response:", data);
-
-        const user = data.user || data;
-        console.log("🔥 User Plan from API:", user.plan);
+        const user = await getCachedUser();
+        // console.log("🔥 User Plan from API:", user.plan);
 
         const userId = user._id;
         localStorage.setItem('userId', userId);
@@ -224,7 +259,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         currentPlan = user.plan;
         updatePlanBadge(user.plan);
-        console.log("🔥 currentPlan set to:", currentPlan);
+        // console.log("🔥 currentPlan set to:", currentPlan);
 
         if (user.isFirstLogin &&!user.isVerified) {
             document.getElementById("ordersCard").style.display = "none";
@@ -254,6 +289,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 });
 
+console.timeEnd('PageLoad');
+
 /* =========================================
    🔥 FIX 1: PLAN BADGE WITH ARROW
 ========================================= */
@@ -264,7 +301,7 @@ function updatePlanBadge(plan) {
 
     let displayPlan = plan || 'No Plan';
     const normalized = normalizePlanName(plan);
-    console.log("🔥 updatePlanBadge - Plan:", plan, "| Normalized:", normalized);
+    // console.log("🔥 updatePlanBadge - Plan:", plan, "| Normalized:", normalized);
 
     if (normalized === 'all-in-one') {
         displayPlan = 'All-in-One Active';
@@ -406,7 +443,7 @@ function normalizePlanName(planName) {
 
 // 🔥 BUG 1 FIX: updateLocalStats - NO DOUBLE COUNTING
 function updateLocalStats(platform, action) {
-    console.log("🔥 updateLocalStats:", platform, action);
+    // console.log("🔥 updateLocalStats:", platform, action);
 
     let category = 'all';
     if (PLATFORM_CONFIG.food.includes(platform)) category = 'food';
@@ -445,7 +482,7 @@ function updateLocalStats(platform, action) {
     
     updateStatsUI();
     saveLocalStats();
-    console.log("🔥 Updated stats (NO DOUBLE COUNT):", statsByCategory);
+    // console.log("🔥 Updated stats (NO DOUBLE COUNT):", statsByCategory);
 }
 window.updateLocalStats = updateLocalStats;
 
@@ -469,14 +506,14 @@ function getAllowedPlatforms(plan){
     if(!plan) return [];
     
     const normalized = normalizePlanName(plan);
-    console.log("🔥 getAllowedPlatforms input:", plan, "| Normalized:", normalized);
+    // console.log("🔥 getAllowedPlatforms input:", plan, "| Normalized:", normalized);
 
     if(normalized === 'all-in-one') {
-        console.log("🔥 Allowed: ALL");
+        // console.log("🔥 Allowed: ALL");
         return PLATFORM_CONFIG.all;
     }
     if(normalized === 'both') {
-        console.log("🔥 Allowed: BOTH - Food + Grocery");
+        // console.log("🔥 Allowed: BOTH - Food + Grocery");
         return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.grocery];
     }
     if(normalized === 'e-commerce') {
@@ -678,11 +715,11 @@ function initDashboard(){
     if(!tbody) return;
     tbody.innerHTML = "";
 
-    console.log("🔥 Current Plan:", currentPlan, "| Filter:", currentFilter);
+    // console.log("🔥 Current Plan:", currentPlan, "| Filter:", currentFilter);
 
     const allowedPlatforms = getAllowedPlatforms(currentPlan);
     const filterPlatforms = getPlatformsFromFilter(currentFilter);
-    console.log("🔥 Allowed Platforms:", allowedPlatforms);
+    // console.log("🔥 Allowed Platforms:", allowedPlatforms);
     console.log("🔥 Filter Platforms:", filterPlatforms);
 
     let allOrders = [];
@@ -723,7 +760,7 @@ function initDashboard(){
 
     orders.sort((a,b)=>b.profit - a.profit);
 
-    console.log(`🔥 Showing ${orders.length} orders for ${currentFilter}`);
+    // console.log(`🔥 Showing ${orders.length} orders for ${currentFilter}`);
 
     if(orders.length === 0) {
         tbody.innerHTML = `
