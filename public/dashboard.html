@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - Vitaran</title>
     
-    <link rel="stylesheet" href="dashboard.css?v=10">
+    <link rel="stylesheet" href="dashboard.css?v=11">
     <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
     
     <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-    <script src="dashboard.js?v=10" defer></script>
+    <script src="dashboard.js?v=11" defer></script>
 </head>
 
 <body>
@@ -43,7 +43,8 @@
 
 <main class="container">
 
-    <section class="card profile-card" id="profileNotice">
+    <!-- 🔥 FIX: Default hidden, sirf unverified users ke liye JS se show hoga -->
+    <section class="card profile-card" id="profileNotice" style="display: none;">
         <div class="profile-text">
             <h3>Complete Your Profile</h3>
             <p>Add documents & vehicle details to unlock more orders.</p>
@@ -203,7 +204,7 @@
     </div>
 </div>
 
-<!-- Verification Modal - 🔥 FIXED: Plan select removed -->
+<!-- Verification Modal - Plan select removed -->
 <div id="verifyModal" class="modal" style="display:none;">
     <div class="modal-box">
         <h2>Complete Your Profile</h2>

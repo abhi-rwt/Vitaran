@@ -1,12 +1,12 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V7.0
- * FIX: Auto popup for new users + Plan select in verification
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V7.1
+ * FIX: Hide profile card permanently after verification
  ************************************************/
 
 console.time('PageLoad');
 
 // Remove console.logs for production
-// console.log("🔥🔥🔥 JS FILE V7.0 LOADED 🔥🔥🔥");
+// console.log("🔥🔥🔥 JS FILE V7.1 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -17,6 +17,17 @@ let routeLine;
 let currentStep = "pickup";
 let activeToast = null;
 let currentUserId = null; // 🔥 NEW: User-specific data storage
+
+/* =========================================
+   🔥 NEW: HIDE PROFILE NOTICE FUNCTION
+========================================= */
+
+function hideProfileNotice() {
+    const profileNotice = document.getElementById("profileNotice");
+    if (profileNotice) {
+        profileNotice.style.display = "none";
+    }
+}
 
 /* =========================================
    🔥 3-DASH MENU + DARK MODE SYSTEM
@@ -234,9 +245,9 @@ function checkAndShowVerifyPopup(user) {
     }
 }
 
-// 🔥 MAIN INIT - FIXED WITH POPUP
+// 🔥 MAIN INIT - FIXED WITH CARD HIDE
 document.addEventListener("DOMContentLoaded", async () => {
-    // console.log("🔥 Dashboard JS V7.0 DOM Loaded");
+    // console.log("🔥 Dashboard JS V7.1 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -258,7 +269,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     try {
         const user = await getCachedUser();
-        console.log("🔥 User Plan from API:", user.plan);
+        console.log("🔥 User Verified:", user.isVerified, "| ProfileCompleted:", user.profileCompleted);
 
         const userId = user._id;
         localStorage.setItem('userId', userId);
@@ -267,8 +278,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         currentPlan = user.plan;
         updatePlanBadge(user.plan);
 
-        // 🔥 NEW: Check if popup needed
-        checkAndShowVerifyPopup(user);
+        // 🔥 FIX: Agar verified hai toh card hamesha hide kar do
+        if (user.profileCompleted || user.isVerified) {
+            hideProfileNotice();
+        } else {
+            // Sirf first time popup dikhao
+            checkAndShowVerifyPopup(user);
+        }
 
         const userPhoto = document.getElementById("userPhoto");
         if(userPhoto && user.photo) userPhoto.src = user.photo;
@@ -1128,6 +1144,14 @@ async function verifyUser(){
         setTimeout(() => {
             document.getElementById("verifyModal").style.display = "none";
             document.body.classList.remove("modal-open");
+
+            // 🔥 FIX: Card ko turant hide kar do
+            hideProfileNotice();
+
+            // Cache clear karo taaki next time sahi data aaye
+            localStorage.removeItem('user');
+            localStorage.removeItem('userCacheTime');
+
             location.reload();
         }, 1000);
     } catch (err) {
@@ -1234,8 +1258,8 @@ function openProfileModal() {
         headers: { "Content-Type":"application/json" },
         body: JSON.stringify({ token: localStorage.getItem("token") })
     })
-  .then(res => res.json())
-  .then(data => {
+ .then(res => res.json())
+ .then(data => {
         if (data.success) {
             currentUserData = data.user;
 
@@ -1260,7 +1284,7 @@ function openProfileModal() {
             document.getElementById("profileModal").style.display = "flex";
         }
     })
-  .catch(err => console.log("Error loading profile:", err));
+ .catch(err => console.log("Error loading profile:", err));
 }
 
 function closeProfileModal() {
@@ -1349,3 +1373,14 @@ window.initDashboard = initDashboard;
 window.acceptOrder = acceptOrder;
 window.updateLocalStats = updateLocalStats;
 window.openVerify = openVerify;
+window.openProfileModal = openProfileModal;
+window.closeProfileModal = closeProfileModal;
+window.handlePhotoUpload = handlePhotoUpload;
+window.enableEmailEdit = enableEmailEdit;
+window.enableAadharEdit = enableAadharEdit;
+window.saveProfile = saveProfile;
+window.toggleMenu = toggleMenu;
+window.toggleDarkMode = toggleDarkMode;
+window.logout = logout;
+window.handleMainFilter = handleMainFilter;
+window.handleSubFilter = handleSubFilter;

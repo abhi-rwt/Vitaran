@@ -141,7 +141,7 @@ app.post("/api/auth/login", async (req, res) => {
   }
 });
 
-/* ===================== GET CURRENT USER ===================== */
+/* ===================== GET CURRENT USER - 🔥 FIXED ===================== */
 app.post("/api/auth/me", async (req, res) => {
   try {
     const { token } = req.body;
@@ -165,7 +165,8 @@ app.post("/api/auth/me", async (req, res) => {
         photo: user.photo || null,
         isFirstLogin: user.isFirstLogin || false,
         isVerified: user.isVerified || false,
-        profileCompleted: user.profileCompleted || false
+        profileCompleted: user.profileCompleted || false,
+        planActivatedAt: user.planActivatedAt || null // 🔥 LINE 1 ADD KI
       }
     });
 
@@ -203,7 +204,7 @@ app.post("/api/auth/reset-password", async (req, res) => {
   }
 });
 
-/* ===================== COMPLETE PROFILE - 🔥 NEW ROUTE ADDED ===================== */
+/* ===================== COMPLETE PROFILE - 🔥 FIXED ===================== */
 app.post("/api/auth/complete-profile", async (req, res) => {
   try {
     const { token, plan, idType, idNum, photo } = req.body;
@@ -237,7 +238,8 @@ app.post("/api/auth/complete-profile", async (req, res) => {
         plan: user.plan,
         photo: user.photo,
         profileCompleted: true,
-        isVerified: true
+        isVerified: true,
+        planActivatedAt: user.planActivatedAt // 🔥 LINE 2 ADD KI
       }
     });
 
