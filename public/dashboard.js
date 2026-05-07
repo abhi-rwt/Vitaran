@@ -1,9 +1,9 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD V7.1 - STATS FIX
- * FIX: Stats from orders array, Orders from allowed platforms
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.8
+ * FIX: Stats category-wise update on delivery
  ************************************************/
 
-console.log("🔥🔥🔥 JS FILE V7.1 LOADED 🔥🔥🔥");
+console.log("🔥🔥🔥 JS FILE V6.8 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -13,7 +13,6 @@ let markers = [];
 let routeLine;
 let currentStep = "pickup";
 let activeToast = null;
-let allGeneratedOrders = [];
 
 /* =========================================
    3-DASH MENU + DARK MODE SYSTEM
@@ -40,54 +39,55 @@ window.onclick = function(e) {
 }
 
 /* =========================================
-   🔥 STATS SYSTEM - ONLY FROM ORDERS ARRAY
+   STATS SYSTEM - 🔥 LOCAL TRACKING FIX
 ========================================= */
 
-let statsByCategory = {
+// 🔥 LocalStorage se load karo ya default 0
+let statsByCategory = JSON.parse(localStorage.getItem('vitaranStats')) || {
   all: { totalOrders: 0, active: 0, completed: 0, earnings: 0 },
   ecommerce: { totalOrders: 0, active: 0, completed: 0, earnings: 0 },
   food: { totalOrders: 0, active: 0, completed: 0, earnings: 0 },
   grocery: { totalOrders: 0, active: 0, completed: 0, earnings: 0 }
 };
 
-function calculateStatsFromOrders() {
-    Object.keys(statsByCategory).forEach(key => {
-        statsByCategory[key] = { totalOrders: 0, active: 0, completed: 0, earnings: 0 };
-    });
+function getPlatformCategory(platform){
+    if(["Amazon","Flipkart","Meesho","Myntra"].includes(platform)) return "ecommerce";
+    if(["Swiggy","Zomato"].includes(platform)) return "food";
+    if(["Zepto","Instamart","Blinkit"].includes(platform)) return "grocery";
+    return "all";
+}
 
-    allGeneratedOrders.forEach(order => {
-        const platform = order.platform.toLowerCase();
-        let category = 'all';
+// 🔥 STATS UPDATE FUNCTION
+function updateLocalStats(platform, action, profit = 0){
+    const category = getPlatformCategory(platform);
 
-        if(['amazon','flipkart','meesho','myntra'].some(p => platform.includes(p))) {
-            category = 'ecommerce';
-        } else if(['swiggy','zomato'].some(p => platform.includes(p))) {
-            category = 'food';
-        } else if(['zepto','instamart','blinkit'].some(p => platform.includes(p))) {
-            category = 'grocery';
-        }
-
+    if(action === 'accept'){
+        statsByCategory.all.active++;
         statsByCategory.all.totalOrders++;
-        if(order.status === 'completed') {
-            statsByCategory.all.completed++;
-            statsByCategory.all.earnings += order.profit;
-        } else if(order.status === 'active') {
-            statsByCategory.all.active++;
-        }
-
-        if(category!== 'all') {
+        if(category!== 'all'){
+            statsByCategory[category].active++;
             statsByCategory[category].totalOrders++;
-            if(order.status === 'completed') {
-                statsByCategory[category].completed++;
-                statsByCategory[category].earnings += order.profit;
-            } else if(order.status === 'active') {
-                statsByCategory[category].active++;
-            }
         }
-    });
+    }
 
+    if(action === 'complete'){
+        statsByCategory.all.active--;
+        statsByCategory.all.completed++;
+        statsByCategory.all.earnings += profit;
+        if(category!== 'all'){
+            statsByCategory[category].active--;
+            statsByCategory[category].completed++;
+            statsByCategory[category].earnings += profit;
+        }
+    }
+
+    // LocalStorage mein save karo
+    localStorage.setItem('vitaranStats', JSON.stringify(statsByCategory));
     updateStatsUI();
 }
+
+// 🔥 BACKEND WALA DELETE KAR DIYA
+// async function loadUserStats() {...} <-- DELETE
 
 function updateStatsUI(){
     const currentStats = statsByCategory[currentStatsFilter] || statsByCategory.all;
@@ -106,12 +106,9 @@ function updateStatsUI(){
     if(titleEl) titleEl.innerText = titles[currentStatsFilter] || "Dashboard Stats";
 }
 
-/* =========================================
-   MAIN INIT
-========================================= */
-
+// 🔥 MAIN INIT - loadUserStats() HATA DIYA
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("🔥 Dashboard JS V7.1 DOM Loaded");
+    console.log("🔥 Dashboard JS V6.8 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -119,7 +116,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       if(btn) btn.innerText = '☀️ Light Mode';
     }
 
-    updateStatsUI();
+    updateStatsUI(); // 🔥 Local stats se load
     initMap();
     initActionFlow();
     initVerificationUI();
@@ -161,6 +158,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             const userPhoto = document.getElementById("userPhoto");
             if(userPhoto && user.photo) userPhoto.src = user.photo;
 
+            // 🔥 await loadUserStats(); DELETE
             initFilterButtons();
             initDashboard();
         }
@@ -401,7 +399,7 @@ function initFilterButtons(){
         setTimeout(() => {
             subPlanRow.style.display = "flex";
             renderSubFilters();
-            currentFilter = "Both";
+            currentFilter = "Food";
             updateFilterUI();
             initDashboard();
         }, 100);
@@ -449,7 +447,7 @@ function updateFilterUI(){
     });
 }
 
-/* ================= DASHBOARD - FIXED ================= */
+/* ================= DASHBOARD - ORDERS TABLE SAME ================= */
 
 function initDashboard(){
     const tbody = document.getElementById("ordersTableBody");
@@ -459,52 +457,59 @@ function initDashboard(){
     const allowedPlatforms = getAllowedPlatforms(currentPlan);
     const filterPlatforms = getPlatformsFromFilter(currentFilter);
 
-    if(!currentPlan || currentPlan === 'none' || currentPlan === 'No Plan') {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="7" style="text-align:center;padding:40px;">
-                    <h3>No Plan Active</h3>
-                    <p>Please upgrade your plan to see orders</p>
-                    <button class="btn primary" onclick="window.location.href='plan.html'" style="margin-top:10px;">Upgrade Now</button>
-                </td>
-            </tr>
-        `;
-        allGeneratedOrders = [];
-        calculateStatsFromOrders();
-        return;
+    let allOrders = [];
+    for(let i=0; i<20; i++){
+        const allPlatforms = PLATFORM_CONFIG.all;
+        const name = allPlatforms[Math.floor(Math.random()*allPlatforms.length)];
+        const profit = Math.floor(Math.random()*90 + 10);
+        const km = getSmartKM(name);
+
+        allOrders.push({
+            platform: name,
+            id: Math.floor(Math.random()*9000),
+            amount: Math.floor(Math.random()*800 + 100),
+            km: km,
+            profit: profit,
+            isAllowed: allowedPlatforms.includes(name)
+        });
     }
 
-    // 🔥 FIX: ALLOWED PLATFORMS SE ORDERS BANAO
-    if(allGeneratedOrders.length === 0) {
-        for(let i=0; i<10; i++){
-            const name = allowedPlatforms[Math.floor(Math.random()*allowedPlatforms.length)];
+    let orders = allOrders.filter(o => filterPlatforms.includes(o.platform));
+
+    if(orders.length === 0 && filterPlatforms.length > 0) {
+        for(let i=0; i<8; i++){
+            const name = filterPlatforms[Math.floor(Math.random()*filterPlatforms.length)];
             const profit = Math.floor(Math.random()*90 + 10);
             const km = getSmartKM(name);
 
-            allGeneratedOrders.push({
+            orders.push({
                 platform: name,
                 id: Math.floor(Math.random()*9000),
                 amount: Math.floor(Math.random()*800 + 100),
                 km: km,
                 profit: profit,
-                isAllowed: true,
-                status: 'pending'
+                isAllowed: allowedPlatforms.includes(name)
             });
         }
     }
 
-    let orders = allGeneratedOrders.filter(o => filterPlatforms.includes(o.platform));
     orders.sort((a,b)=>b.profit - a.profit);
 
     if(orders.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:20px;">No orders available for ${currentFilter}</td></tr>`;
-        calculateStatsFromOrders();
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" style="text-align:center;padding:20px;">
+                    No orders available for ${currentFilter}
+                </td>
+            </tr>
+        `;
         return;
     }
 
     orders.forEach((o,index)=>{
         const tr = document.createElement("tr");
         const isHigh = o.profit >= 50;
+
         if(index < 2 && o.isAllowed) tr.classList.add("high-profit-row");
         if(!o.isAllowed) tr.style.opacity = "0.7";
 
@@ -512,15 +517,21 @@ function initDashboard(){
         const profitLocked = (lastDelivered === "high" && isHigh);
 
         tr.innerHTML = `
-        <td><img src="${getLogo(o.platform)}" alt="${o.platform}"> ${o.platform}</td>
+        <td>
+            <img src="${getLogo(o.platform)}" alt="${o.platform}">
+            ${o.platform}
+        </td>
         <td>#VT${o.id}</td>
         <td>COD</td>
         <td>₹${o.amount}</td>
         <td>${o.km} KM</td>
         <td class="${isHigh && o.isAllowed? "green" : ""}">₹${o.profit}</td>
-        <td><button class="btn accept" ${profitLocked &&!planLocked? 'disabled' : ''}>
-            ${planLocked? 'Upgrade' : (profitLocked? 'Locked' : 'Accept')}
-        </button></td>
+        <td>
+            <button class="btn accept"
+                    ${profitLocked &&!planLocked? 'disabled' : ''}>
+                ${planLocked? 'Upgrade' : (profitLocked? 'Locked' : 'Accept')}
+            </button>
+        </td>
         `;
 
         const btn = tr.querySelector("button");
@@ -535,29 +546,29 @@ function initDashboard(){
                 showToast(`Upgrade to ${category} plan`);
                 localStorage.setItem("allowUpgrade", "true");
                 localStorage.setItem("upgradeTarget", targetTab);
-                setTimeout(()=>{ window.location.href = `subscription.html?plan=${category}&tab=${targetTab}`; }, 800);
+                setTimeout(()=>{
+                    window.location.href = `subscription.html?plan=${category}&tab=${targetTab}`;
+                }, 800);
                 return;
             }
-            if(profitLocked){ showToast("Low profit order complete karo ❌","error"); return; }
-            acceptOrder(parseFloat(o.km), o.profit, o.platform, o.id);
+            if(profitLocked){
+                showToast("Low profit order complete karo ❌","error");
+                return;
+            }
+            acceptOrder(parseFloat(o.km), o.profit, o.platform);
         };
         tbody.appendChild(tr);
     });
-
-    calculateStatsFromOrders();
 }
 
-/* ================= ACCEPT ORDER ================= */
+/* ================= ACCEPT ORDER - 🔥 STATS UPDATE ================= */
 
-async function acceptOrder(orderKM,profit,platform,orderId){
+async function acceptOrder(orderKM,profit,platform){
     localStorage.setItem("currentOrderProfit", profit);
     localStorage.setItem("currentOrderPlatform", platform);
 
-    const order = allGeneratedOrders.find(o => o.id === orderId);
-    if(order) {
-        order.status = 'active';
-        calculateStatsFromOrders();
-    }
+    // 🔥 LOCAL STATS UPDATE
+    updateLocalStats(platform, 'accept');
 
     try {
       const token = localStorage.getItem("token");
@@ -566,10 +577,13 @@ async function acceptOrder(orderKM,profit,platform,orderId){
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ action: 'accept', platform: platform })
       });
-    } catch(err) { console.log('Stats update error:', err); }
+    } catch(err) {
+      console.log('Stats update error:', err);
+    }
 
     document.getElementById("mapContainer").classList.add("map-full");
     document.getElementById("ordersCard")?.classList.add("fade");
+
     setTimeout(()=>{
         document.getElementById("actionBar").style.display="flex";
         map.invalidateSize();
@@ -583,8 +597,10 @@ async function acceptOrder(orderKM,profit,platform,orderId){
         const user = [pos.coords.latitude,pos.coords.longitude];
         const angle = Math.random()*Math.PI*2;
         const dist = orderKM/111;
+
         const pickup = [user[0] + Math.cos(angle)*(dist/2), user[1] + Math.sin(angle)*(dist/2)];
         const drop = [pickup[0] + Math.cos(angle)*(dist), pickup[1] + Math.sin(angle)*(dist)];
+
         const pickupName = await getAddress(pickup[0],pickup[1]);
         const dropName = await getAddress(drop[0],drop[1]);
 
@@ -600,12 +616,15 @@ async function acceptOrder(orderKM,profit,platform,orderId){
             const res = await fetch(url);
             const data = await res.json();
             const coords = data.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);
+
             routeLine = L.polyline(coords,{color:"#0a58ff",weight:6,opacity:0.9,dashArray:"5,10"}).addTo(map);
 
             const riderIcon = L.icon({
                 iconUrl: "https://cdn-icons-png.flaticon.com/512/2972/2972185.png",
-                iconSize: [40,40], iconAnchor: [20,20]
+                iconSize: [40,40],
+                iconAnchor: [20,20]
             });
+
             let rider = L.marker(user, {icon:riderIcon}).addTo(map);
             const mid = Math.floor(coords.length/2);
             window.deliveryData = { rider, pickupCoords: coords.slice(0, mid), dropCoords: coords.slice(mid) };
@@ -616,13 +635,16 @@ async function acceptOrder(orderKM,profit,platform,orderId){
     },()=>showToast("Allow location ❌","error"));
 }
 
-/* ================= ACTION ================= */
+/* ================= ACTION - 🔥 STATS UPDATE ================= */
 
 function initActionFlow(){
     document.getElementById("pickupBtn").onclick = ()=>{
-        currentStep="pickup"; openCamera();
-        const data = window.deliveryData; if(!data) return;
-        const {rider, pickupCoords} = data; let i = 0;
+        currentStep="pickup";
+        openCamera();
+        const data = window.deliveryData;
+        if(!data) return;
+        const {rider, pickupCoords} = data;
+        let i = 0;
         const move = setInterval(()=>{
             if(i >= pickupCoords.length){ clearInterval(move); showToast("Reached Pickup ✅"); return; }
             rider.setLatLng(pickupCoords[i]); i++;
@@ -630,9 +652,12 @@ function initActionFlow(){
     };
 
     document.getElementById("dropBtn").onclick = ()=>{
-        currentStep="drop"; openCamera();
-        const data = window.deliveryData; if(!data) return;
-        const {rider, dropCoords} = data; let i = 0;
+        currentStep="drop";
+        openCamera();
+        const data = window.deliveryData;
+        if(!data) return;
+        const {rider, dropCoords} = data;
+        let i = 0;
         const move = setInterval(()=>{
             if(i >= dropCoords.length){ clearInterval(move); showToast("Order Delivered ✅"); return; }
             rider.setLatLng(dropCoords[i]); i++;
@@ -643,11 +668,8 @@ function initActionFlow(){
         const profit = parseInt(localStorage.getItem("currentOrderProfit") || "0");
         const platform = localStorage.getItem("currentOrderPlatform") || "";
 
-        const order = allGeneratedOrders.find(o => o.platform === platform && o.profit === profit && o.status === 'active');
-        if(order) {
-            order.status = 'completed';
-            calculateStatsFromOrders();
-        }
+        // 🔥 LOCAL STATS UPDATE - CATEGORY WISE
+        updateLocalStats(platform, 'complete', profit);
 
         try {
           const token = localStorage.getItem("token");
@@ -656,7 +678,9 @@ function initActionFlow(){
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
             body: JSON.stringify({ action: 'complete', profit: profit, platform: platform })
           });
-        } catch(err) { console.log('Stats update error:', err); }
+        } catch(err) {
+          console.log('Stats update error:', err);
+        }
 
         lastDelivered = (profit >= 50)? "high" : "none";
         localStorage.setItem("lastDelivered", lastDelivered);
@@ -669,19 +693,28 @@ function initActionFlow(){
 
 function openCamera(){
     const modal = document.createElement("div");
-    modal.className = "modal"; modal.style.display="flex";
-    modal.innerHTML = `<div class="modal-box"><div id="camBox" style="width:100%; height:250px; background:#000; border-radius:12px;"></div><h3>Capture Photo</h3><button class="btn primary">Capture</button></div>`;
+    modal.className = "modal";
+    modal.style.display="flex";
+    modal.innerHTML = `
+        <div class="modal-box">
+            <div id="camBox" style="width:100%; height:250px; background:#000; border-radius:12px;"></div>
+            <h3>Capture Photo</h3>
+            <button class="btn primary">Capture</button>
+        </div>
+    `;
     document.body.appendChild(modal);
 
     navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}})
 .then(stream=>{
         const video = document.createElement("video");
-        video.srcObject = stream; video.play();
+        video.srcObject = stream;
+        video.play();
         modal.querySelector("#camBox").appendChild(video);
         video.style.width="100%"; video.style.height="100%";
 
         modal.querySelector("button").onclick = ()=>{
-            stream.getTracks().forEach(t=>t.stop()); modal.remove();
+            stream.getTracks().forEach(t=>t.stop());
+            modal.remove();
             if(currentStep==="pickup"){
                 document.getElementById("pickupBtn").style.display="none";
                 document.getElementById("dropBtn").style.display="inline-block";
@@ -703,17 +736,22 @@ function initVerificationUI(){
 
     if(dpUpload && photoInput){
         dpUpload.onclick = () => photoInput.click();
+
         photoInput.onchange = (e) => {
             const file = e.target.files[0];
             if(file){
                 const reader = new FileReader();
-                reader.onload = (ev) => { previewImg.src = ev.target.result; };
+                reader.onload = (ev) => {
+                    previewImg.src = ev.target.result;
+                };
                 reader.readAsDataURL(file);
             }
         };
     }
 
-    if(verifyBtn) verifyBtn.onclick = verifyUser;
+    if(verifyBtn){
+        verifyBtn.onclick = verifyUser;
+    }
 
     const idTypeSelect = document.getElementById("idType");
     const idNumberInput = document.getElementById("idNumber");
@@ -721,20 +759,30 @@ function initVerificationUI(){
     if(idTypeSelect && idNumberInput){
         idTypeSelect.onchange = () => {
             const type = idTypeSelect.value;
+
             if(type === 'Aadhar' || type === 'Aadhaar Card' || type === 'aadhaar'){
-                idNumberInput.type = 'text'; idNumberInput.inputMode = 'numeric';
-                idNumberInput.maxLength = 12; idNumberInput.placeholder = 'Enter 12 digit Aadhar'; idNumberInput.value = '';
-            } else if(type === 'PAN' || type === 'PAN Card' || type === 'pan'){
-                idNumberInput.type = 'text'; idNumberInput.inputMode = 'text';
-                idNumberInput.maxLength = 10; idNumberInput.placeholder = 'Enter PAN: ABCDE1234F'; idNumberInput.value = '';
+                idNumberInput.type = 'text';
+                idNumberInput.inputMode = 'numeric';
+                idNumberInput.maxLength = 12;
+                idNumberInput.placeholder = 'Enter 12 digit Aadhar';
+                idNumberInput.value = '';
+            }
+            else if(type === 'PAN' || type === 'PAN Card' || type === 'pan'){
+                idNumberInput.type = 'text';
+                idNumberInput.inputMode = 'text';
+                idNumberInput.maxLength = 10;
+                idNumberInput.placeholder = 'Enter PAN: ABCDE1234F';
+                idNumberInput.value = '';
             }
         };
 
         idNumberInput.oninput = (e) => {
             const type = idTypeSelect.value;
+
             if(type === 'Aadhar' || type === 'Aadhaar Card' || type === 'aadhaar'){
                 e.target.value = e.target.value.replace(/[^0-9]/g, '');
-            } else if(type === 'PAN' || type === 'PAN Card' || type === 'pan'){
+            }
+            else if(type === 'PAN' || type === 'PAN Card' || type === 'pan'){
                 e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
             }
         };
@@ -744,16 +792,26 @@ function initVerificationUI(){
 function validateId() {
   let idType = document.getElementById("idType").value;
   const idNum = document.getElementById("idNumber").value.toUpperCase();
+
   if(idType === 'Aadhaar Card' || idType === 'aadhaar') idType = 'Aadhar';
   if(idType === 'PAN Card' || idType === 'pan') idType = 'PAN';
 
   if(idType === 'Aadhar') {
-    if(!/^\d{12}$/.test(idNum)) { showToast('Aadhar must be 12 digits only', 'error'); return false; }
-  } else if(idType === 'PAN') {
-    if(!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(idNum)) { showToast('PAN format: ABCDE1234F', 'error'); return false; }
-  } else {
-    showToast('Please select ID type', 'error'); return false;
+    if(!/^\d{12}$/.test(idNum)) {
+      showToast('Aadhar must be 12 digits only', 'error');
+      return false;
+    }
   }
+  else if(idType === 'PAN') {
+    if(!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(idNum)) {
+      showToast('PAN format: ABCDE1234F', 'error');
+      return false;
+    }
+  } else {
+    showToast('Please select ID type', 'error');
+    return false;
+  }
+
   return true;
 }
 
@@ -777,14 +835,21 @@ async function verifyUser(){
     try {
         const res = await fetch('/api/user/verify-profile', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
             body: JSON.stringify({ idType, idNum, photo })
         });
 
         const data = await res.json();
-        if (!res.ok ||!data.success) throw new Error(data.error || 'Verify failed');
+
+        if (!res.ok ||!data.success) {
+          throw new Error(data.error || 'Verify failed');
+        }
 
         showToast("Verification Successful! ✅");
+
         setTimeout(() => {
             document.getElementById("verifyModal").style.display = "none";
             location.reload();
@@ -802,5 +867,6 @@ function openVerify(){
 function logout(){
     localStorage.removeItem("token");
     localStorage.removeItem("userId");
+    localStorage.removeItem("vitaranStats"); // 🔥 Stats bhi clear karo
     window.location.href="login.html";
 }
