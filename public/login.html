@@ -31,6 +31,7 @@
         type="password"
         id="password"
         required
+        minlength="6"
       >
     </div>
 
@@ -38,7 +39,7 @@
       <a href="forgot.html" class="forgot-link">Forgot Password?</a>
     </div>
 
-    <button class="btn" type="submit">Login</button>
+    <button class="btn" type="submit" id="loginBtn">Login</button>
 
   </form>
 
@@ -51,29 +52,53 @@
 <script>
 async function login(e){
   e.preventDefault();
-
+  
+  const loginBtn = document.getElementById("loginBtn");
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
   
-  // FRONTEND ONLY MODE - Backend ki zarurat nahi
-  if(email && password.length >= 6) {
-    localStorage.setItem("token", "demo_token_" + Date.now());
-    localStorage.setItem("user", JSON.stringify({
-      _id: "user_" + Date.now(),
-      email: email,
-      name: email.split('@')[0],
-      profileCompleted: false,
-      plan: "none",
-      subscription: null
-    }));
-    localStorage.setItem("userCacheTime", Date.now());
+  loginBtn.disabled = true;
+  loginBtn.textContent = "Logging in...";
+
+  try {
+    // REAL BACKEND LOGIN WITH JWT
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+
+    const data = await res.json();
+
+    if (res.ok && data.token) {
+      // Save JWT token
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(data.user));
+      localStorage.setItem("userCacheTime", Date.now());
+      
+      showToast("Login Success! ✅");
+      
+      // CHECK IF SUBSCRIPTION DONE OR NOT
+      setTimeout(() => {
+        if (data.user.subscription && data.user.subscription !== "none") {
+          // Subscription already hai → Direct Dashboard
+          window.location.href = "/dashboard.html";
+        } else {
+          // First time login → Subscription page pe bhejo
+          window.location.href = "/subscription.html";
+        }
+      }, 500);
+      
+    } else {
+      showModal(data.message || "Invalid email or password");
+    }
     
-    showToast("Login Success! ✅");
-    setTimeout(() => {
-      window.location.href = "/dashboard.html";
-    }, 500);
-  } else {
-    showModal("Password min 6 characters hona chahiye");
+  } catch (err) {
+    console.error(err);
+    showModal("Server error. Please try again.");
+  } finally {
+    loginBtn.disabled = false;
+    loginBtn.textContent = "Login";
   }
 }
 
