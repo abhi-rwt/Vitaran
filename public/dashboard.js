@@ -78,8 +78,56 @@ function loadUserLockState() {
     return;
   }
 
+  // 🔥 BUG 2 FIX: Load user-specific lock state
   lastDelivered = localStorage.getItem(`lastDelivered_${currentUserId}`) || "none";
   console.log("🔥 Loaded user-specific lock state for user", currentUserId, ":", lastDelivered);
+}
+
+function loadDutyStatus() {
+  if (!currentUserId) {
+    console.log("🔥 loadDutyStatus: No userId available yet");
+    return;
+  }
+
+  // 🔥 BUG 5 FIX: Load user-specific duty status
+  dutyStatus = localStorage.getItem(`dutyStatus_${currentUserId}`) || 'off';
+  console.log("🔥 Loaded duty status for user", currentUserId, ":", dutyStatus);
+  updateDutyButton();
+}
+
+function toggleDutyStatus() {
+  // 🔥 BUG 5 FIX: Toggle on/off duty with user-specific storage
+  dutyStatus = dutyStatus === 'on' ? 'off' : 'on';
+  localStorage.setItem(`dutyStatus_${currentUserId}`, dutyStatus);
+  console.log("🔥 Duty status toggled to:", dutyStatus);
+  updateDutyButton();
+  updateOrdersVisibility();
+}
+
+function updateDutyButton() {
+  const btn = document.getElementById('dutyToggleBtn');
+  if (!btn) return;
+  
+  if (dutyStatus === 'on') {
+    btn.innerHTML = '🟢 On Duty';
+    btn.classList.add('on-duty');
+  } else {
+    btn.innerHTML = '🔴 Off Duty';
+    btn.classList.remove('on-duty');
+  }
+}
+
+function updateOrdersVisibility() {
+  const ordersCard = document.getElementById('ordersCard');
+  const offDutyMsg = document.getElementById('offDutyMessage');
+  
+  if (dutyStatus === 'off') {
+    if (ordersCard) ordersCard.style.display = 'none';
+    if (offDutyMsg) offDutyMsg.style.display = 'block';
+  } else {
+    if (ordersCard) ordersCard.style.display = 'block';
+    if (offDutyMsg) offDutyMsg.style.display = 'none';
+  }
 }
 
 async function loadUserStats() {
@@ -194,7 +242,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             if(userPhoto && user.photo) userPhoto.src = user.photo;
 
             await loadUserStats();
-            loadUserLockState(); // 🔥 NEW: Load user-specific lock state
+            loadUserLockState(); // 🔥 BUG 2 FIX: Load user-specific lock state
+            loadDutyStatus(); // 🔥 BUG 5 FIX: Load user-specific duty status
             initFilterButtons();
             initDashboard();
         }
@@ -249,10 +298,16 @@ function initStatsFilter(){
 }
 
 /* =========================================
-   LOCK SYSTEM - 🔥 USER-SPECIFIC
+   LOCK SYSTEM - 🔥 USER-SPECIFIC (BUG 2 FIX)
 ========================================= */
 
 let lastDelivered = "none"; // 🔥 Will be loaded per user
+
+/* =========================================
+   ON DUTY / OFF DUTY SYSTEM - BUG 5 FIX
+========================================= */
+
+let dutyStatus = 'off'; // Default: Off Duty
 
 /* ================= TOAST ================= */
 
@@ -349,7 +404,7 @@ function normalizePlanName(planName) {
     return null;
 }
 
-// 🔥 FIX: updateLocalStats AB PLATFORM_CONFIG KE NEECHE HAI
+// 🔥 BUG 1 FIX: updateLocalStats - NO DOUBLE COUNTING
 function updateLocalStats(platform, action) {
     console.log("🔥 updateLocalStats:", platform, action);
 
@@ -358,30 +413,39 @@ function updateLocalStats(platform, action) {
     else if (PLATFORM_CONFIG.grocery.includes(platform)) category = 'grocery';
     else if (PLATFORM_CONFIG.ecommerce.includes(platform)) category = 'ecommerce';
 
+    // 🔥 CRITICAL FIX: Only update statsByCategory, NOT stats object
+    // stats is just a reference to statsByCategory.all, don't double-increment
     if (action === 'accept') {
-        stats.totalOrders++;
-        stats.active++;
+        if (category !== 'all') {
+            // Update specific category
+            statsByCategory[category].totalOrders++;
+            statsByCategory[category].active++;
+        }
+        // Update all category (only once, not twice)
         statsByCategory.all.totalOrders++;
         statsByCategory.all.active++;
-        statsByCategory[category].totalOrders++;
-        statsByCategory[category].active++;
     }
     else if (action === 'complete') {
         const profit = parseInt(localStorage.getItem("currentOrderProfit") || "0");
-        stats.active--;
-        stats.completed++;
-        stats.earnings += profit;
+        
+        if (category !== 'all') {
+            // Update specific category
+            statsByCategory[category].active--;
+            statsByCategory[category].completed++;
+            statsByCategory[category].earnings += profit;
+        }
+        // Update all category (only once, not twice)
         statsByCategory.all.active--;
         statsByCategory.all.completed++;
         statsByCategory.all.earnings += profit;
-        statsByCategory[category].active--;
-        statsByCategory[category].completed++;
-        statsByCategory[category].earnings += profit;
     }
 
+    // Sync stats with statsByCategory.all for UI reference
+    stats = { ...statsByCategory.all };
+    
     updateStatsUI();
     saveLocalStats();
-    console.log("🔥 Updated stats:", statsByCategory);
+    console.log("🔥 Updated stats (NO DOUBLE COUNT):", statsByCategory);
 }
 window.updateLocalStats = updateLocalStats;
 
@@ -1034,6 +1098,129 @@ function logout(){
     localStorage.removeItem("token");
     localStorage.removeItem("userId");
     window.location.href="login.html";
+}
+
+/* ========================================
+   🔥 BUG 6 FIX: PROFILE MODAL FUNCTIONS
+======================================== */
+
+let currentUserData = {}; // Store user data for profile updates
+
+function openProfileModal() {
+    // Load current user data from API
+    fetch("/api/auth/me", {
+        method: "POST",
+        headers: { "Content-Type":"application/json" },
+        body: JSON.stringify({ token: localStorage.getItem("token") })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            currentUserData = data.user;
+            
+            // Populate fields
+            document.getElementById("emailField").value = currentUserData.email || '';
+            document.getElementById("phoneField").value = currentUserData.phone || '';
+            
+            // Display masked aadhar
+            const aadhar = currentUserData.aadhar || '';
+            if (aadhar.length > 4) {
+                const masked = 'XXXX-XXXX-' + aadhar.slice(-4);
+                document.getElementById("aadharField").value = masked;
+            }
+            
+            // Set profile photo
+            if (currentUserData.photo) {
+                document.getElementById("profilePhotoPreview").src = currentUserData.photo;
+                document.getElementById("userPhoto").src = currentUserData.photo;
+            }
+            
+            // Show modal
+            document.getElementById("profileModal").style.display = "flex";
+        }
+    })
+    .catch(err => console.log("Error loading profile:", err));
+}
+
+function closeProfileModal() {
+    document.getElementById("profileModal").style.display = "none";
+}
+
+function handlePhotoUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const preview = document.getElementById("profilePhotoPreview");
+        preview.src = e.target.result;
+        currentUserData.photoDataURL = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function enableEmailEdit() {
+    // Email is readonly - show toast
+    showToast("Email cannot be changed", "info");
+}
+
+function enableAadharEdit() {
+    const aadharField = document.getElementById("aadharField");
+    const aadharEditField = document.getElementById("aadharEditField");
+    
+    aadharEditField.value = currentUserData.aadhar || '';
+    aadharField.style.display = 'none';
+    aadharEditField.style.display = 'block';
+    aadharEditField.type = 'text';
+    aadharEditField.placeholder = 'Enter 12-digit Aadhar number';
+    aadharEditField.maxLength = 12;
+    aadharEditField.oninput = (e) => {
+        e.target.value = e.target.value.replace(/[^0-9]/g, '');
+    };
+}
+
+async function saveProfile() {
+    try {
+        const token = localStorage.getItem("token");
+        const phone = document.getElementById("phoneField").value;
+        const aadharEditField = document.getElementById("aadharEditField");
+        const aadhar = aadharEditField.style.display === 'block' ? aadharEditField.value : currentUserData.aadhar;
+        
+        if (phone && !/^\d{10}$/.test(phone)) {
+            showToast("Invalid phone number (10 digits)", "error");
+            return;
+        }
+        
+        if (aadhar && !/^\d{12}$/.test(aadhar)) {
+            showToast("Invalid aadhar number (12 digits)", "error");
+            return;
+        }
+        
+        const updateData = {
+            token,
+            phone,
+            aadhar
+        };
+        
+        const res = await fetch("/api/user/update", {
+            method: "POST",
+            headers: { "Content-Type":"application/json" },
+            body: JSON.stringify(updateData)
+        });
+        
+        const data = await res.json();
+        if (data.success) {
+            showToast("Profile updated successfully ✅");
+            closeProfileModal();
+            currentUserData.phone = phone;
+            currentUserData.aadhar = aadhar;
+        } else {
+            showToast("Profile update failed: " + data.error, "error");
+        }
+    } catch (err) {
+        console.log("Error saving profile:", err);
+        showToast("Error saving profile ❌", "error");
+    }
 }
 
 // 🔥 GLOBAL FIX

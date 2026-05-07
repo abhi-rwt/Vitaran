@@ -44,72 +44,95 @@ function formatDate(dateStr) {
     }
 }
 
-// 🔥 Show current plan details for active users
+// 🔥 Show current plan details for active users - BUG 3 & 4 FIX
+// BUG 3 FIX: Support multiple separate plans (don't auto-merge)
+// BUG 4 FIX: Only show All-in-One if user.plan === "all-in-one", not auto-merge
 function showCurrentPlan(user) {
     const container = document.querySelector('.subscription-box');
     const normalized = normalizePlanName(user.plan);
 
-    let planDisplayName = 'Unknown Plan';
-    let features = [];
-
-    if (normalized === 'both') {
-        planDisplayName = 'Food + Grocery Plan';
-        features = [
-            'Swiggy Orders', 'Zomato Orders',
-            'Zepto Orders', 'Instamart Orders', 'Blinkit Orders',
-            'Unlimited Deliveries', 'Profitable Order Highlighted'
-        ];
-    } else if (normalized === 'all-in-one') {
-        planDisplayName = 'All-in-One Plan';
-        features = [
-            'Amazon Orders', 'Flipkart Orders', 'Meesho Orders', 'Myntra Orders',
-            'Swiggy Orders', 'Zomato Orders', 'Zepto Orders', 'Instamart Orders', 'Blinkit Orders',
-            'Unlimited Deliveries', 'Profitable Order Highlighted'
-        ];
-    } else if (normalized === 'e-commerce') {
-        planDisplayName = 'E-Commerce Plan';
-        features = [
-            'Amazon Orders', 'Flipkart Orders', 'Meesho Orders', 'Myntra Orders',
-            'Unlimited Deliveries', 'Profitable Order Highlighted'
-        ];
-    } else if (normalized === 'quick-commerce-food') {
-        planDisplayName = 'Food Delivery Plan';
-        features = [
-            'Swiggy Orders', 'Zomato Orders',
-            'Unlimited Deliveries', 'Profitable Order Highlighted'
-        ];
-    } else if (normalized === 'quick-commerce-grocery') {
-        planDisplayName = 'Grocery Delivery Plan';
-        features = [
-            'Zepto Orders', 'Instamart Orders', 'Blinkit Orders',
-            'Unlimited Deliveries', 'Profitable Order Highlighted'
-        ];
+    // 🔥 BUG 3 FIX: Check if backend sends plans array
+    let plansToShow = [];
+    
+    if (Array.isArray(user.plans) && user.plans.length > 0) {
+        // Backend supports multiple plans - show each separately
+        console.log("🔥 User has multiple plans array:", user.plans);
+        plansToShow = user.plans;
+    } else if (user.plan && user.plan !== 'none') {
+        // Single plan - wrap in array
+        plansToShow = [{ plan: user.plan, price: user.planPrice, validity: user.validity, startedOn: user.startedOn, expiresOn: user.expiresOn }];
     }
 
-    container.innerHTML = `
-        <img src="/logos/logo.png" class="main-logo" alt="Logo">
-        <div class="auth-title">Your Current Plan</div>
+    // 🔥 BUG 4 FIX: Only show All-in-One if explicitly "all-in-one", never auto-merge
+    const isAllInOne = normalized === 'all-in-one';
+    const isBoth = normalized === 'both';
+    
+    let planCardsHTML = '';
+    
+    plansToShow.forEach(planObj => {
+        const planNorm = normalizePlanName(planObj.plan || planObj);
+        let planDisplayName = 'Unknown Plan';
+        let features = [];
 
-        <div class="current-plan-display">
+        if (planNorm === 'both') {
+            planDisplayName = 'Food + Grocery Plan';
+            features = [
+                'Swiggy Orders', 'Zomato Orders',
+                'Zepto Orders', 'Instamart Orders', 'Blinkit Orders',
+                'Unlimited Deliveries', 'Profitable Order Highlighted'
+            ];
+        } else if (planNorm === 'all-in-one') {
+            planDisplayName = 'All-in-One Plan';
+            features = [
+                'Amazon Orders', 'Flipkart Orders', 'Meesho Orders', 'Myntra Orders',
+                'Swiggy Orders', 'Zomato Orders', 'Zepto Orders', 'Instamart Orders', 'Blinkit Orders',
+                'Unlimited Deliveries', 'Profitable Order Highlighted'
+            ];
+        } else if (planNorm === 'e-commerce') {
+            planDisplayName = 'E-Commerce Plan';
+            features = [
+                'Amazon Orders', 'Flipkart Orders', 'Meesho Orders', 'Myntra Orders',
+                'Unlimited Deliveries', 'Profitable Order Highlighted'
+            ];
+        } else if (planNorm === 'quick-commerce-food') {
+            planDisplayName = 'Food Delivery Plan';
+            features = [
+                'Swiggy Orders', 'Zomato Orders',
+                'Unlimited Deliveries', 'Profitable Order Highlighted'
+            ];
+        } else if (planNorm === 'quick-commerce-grocery') {
+            planDisplayName = 'Grocery Delivery Plan';
+            features = [
+                'Zepto Orders', 'Instamart Orders', 'Blinkit Orders',
+                'Unlimited Deliveries', 'Profitable Order Highlighted'
+            ];
+        }
+
+        const price = planObj.price || planObj.planPrice || 'N/A';
+        const validity = planObj.validity || 'N/A';
+        const startedOn = formatDate(planObj.startedOn || planObj.startedOn);
+        const expiresOn = formatDate(planObj.expiresOn || planObj.expiresOn);
+
+        planCardsHTML += `
             <div class="plan-card active-plan">
                 <div class="plan-title">
                     <span class="plan-name">${planDisplayName}</span>
                 </div>
 
-                <div class="plan-price">₹${user.planPrice || 'N/A'}</div>
+                <div class="plan-price">₹${price}</div>
 
                 <div class="plan-details">
                     <div class="plan-detail">
                         <span>Validity</span>
-                        <strong>${user.validity || 'N/A'}</strong>
+                        <strong>${validity}</strong>
                     </div>
                     <div class="plan-detail">
                         <span>Started On</span>
-                        <strong>${formatDate(user.startedOn)}</strong>
+                        <strong>${startedOn}</strong>
                     </div>
                     <div class="plan-detail">
                         <span>Expires On</span>
-                        <strong>${formatDate(user.expiresOn)}</strong>
+                        <strong>${expiresOn}</strong>
                     </div>
                 </div>
 
@@ -118,16 +141,25 @@ function showCurrentPlan(user) {
                         ${features.map(f => `<li>${f}</li>`).join('')}
                     </ul>
                 </div>
+            </div>
+        `;
+    });
 
-                <div class="plan-actions">
-                    <button class="subscribe-btn" onclick="window.location.href='dashboard.html'">Go to Dashboard</button>
-                    <button class="upgrade-btn" onclick="upgradePlan()">Upgrade Plan</button>
-                </div>
+    container.innerHTML = `
+        <img src="/logos/logo.png" class="main-logo" alt="Logo">
+        <div class="auth-title">Your Current Plan${plansToShow.length > 1 ? 's' : ''}</div>
+
+        <div class="current-plan-display">
+            ${planCardsHTML}
+            
+            <div class="plan-actions" style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="subscribe-btn" onclick="window.location.href='dashboard.html'">Go to Dashboard</button>
+                <button class="upgrade-btn" onclick="upgradePlan()">Upgrade Plan</button>
             </div>
         </div>
     `;
 
-    console.log("🔥 Showing current plan:", user.plan, "| Normalized:", normalized);
+    console.log("🔥 Showing current plan(s):", user.plan, "| Plans array:", user.plans, "| Normalized:", normalized);
 }
 
 function upgradePlan() {

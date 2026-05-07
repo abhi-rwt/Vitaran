@@ -24,11 +24,17 @@
     </div>
 
     <div class="header-right">
+        <div class="duty-container">
+            <button id="dutyToggleBtn" class="duty-btn" onclick="toggleDutyStatus()">
+                🔴 Off Duty
+            </button>
+        </div>
         <div class="menu-container">
             <img id="userPhoto" class="user-photo" src="/logos/default.png" onclick="toggleMenu()">
             <div id="dropdown" class="dropdown-menu">
                 <button onclick="window.location.href='plan.html'">📋 My Plan</button>
                 <button onclick="toggleDarkMode()" id="darkModeBtn">🌙 Dark Mode</button>
+                <button onclick="openProfileModal()">👤 Profile</button>
                 <button onclick="logout()">Logout</button>
             </div>
         </div>
@@ -114,6 +120,16 @@
                     </table>
                 </div>
             </section>
+
+            <!-- 🔥 BUG 5 FIX: Off Duty Message -->
+            <section class="card orders-section" id="offDutyMessage" style="display: none;">
+                <div class="off-duty-message">
+                    <div class="icon">📵</div>
+                    <h3>You are Off Duty</h3>
+                    <p>Go On Duty to see available orders</p>
+                    <button class="btn primary" onclick="toggleDutyStatus()">Go On Duty</button>
+                </div>
+            </section>
         </div>
 
         <div class="right-col">
@@ -141,6 +157,59 @@
     </section>
 
 </main>
+
+<!-- 🔥 BUG 6 FIX: Profile Edit Modal -->
+<div id="profileModal" class="modal" style="display: none;">
+    <div class="modal-content profile-modal">
+        <div class="modal-header">
+            <h2>Edit Profile</h2>
+            <button class="close-btn" onclick="closeProfileModal()">✕</button>
+        </div>
+
+        <div class="modal-body">
+            <!-- Profile Photo Section -->
+            <div class="profile-photo-section">
+                <img id="profilePhotoPreview" src="/logos/default.png" alt="Profile Photo">
+                <label for="photoInput" class="upload-btn">📷 Change Photo</label>
+                <input type="file" id="photoInput" accept="image/*" style="display: none;" onchange="handlePhotoUpload(event)">
+            </div>
+
+            <!-- Email Section (Readonly) -->
+            <div class="form-group">
+                <label>Email (Readonly)</label>
+                <div class="email-display">
+                    <input type="email" id="emailField" readonly>
+                    <button class="edit-btn" onclick="enableEmailEdit()">✏️ Edit</button>
+                </div>
+            </div>
+
+            <!-- Phone Number Section (Editable) -->
+            <div class="form-group">
+                <label>Phone Number</label>
+                <input type="tel" id="phoneField" placeholder="Enter phone number" maxlength="10">
+            </div>
+
+            <!-- Aadhar Number Section (Masked, Editable) -->
+            <div class="form-group">
+                <label>Aadhar Number</label>
+                <div class="aadhar-display">
+                    <input type="text" id="aadharField" placeholder="Masked: XXXX-XXXX-1234" readonly>
+                    <button class="edit-btn" onclick="enableAadharEdit()">✏️ Edit</button>
+                </div>
+            </div>
+
+            <!-- Hidden aadhar input for editing -->
+            <input type="hidden" id="aadharEditField">
+        </div>
+
+        <div class="modal-footer">
+            <button class="btn secondary" onclick="closeProfileModal()">Cancel</button>
+            <button class="btn primary" onclick="saveProfile()">Save Changes</button>
+        </div>
+    </div>
+</div>
+
+
 
 <div id="verifyModal" class="modal" style="display:none;">
     <div class="modal-box">
