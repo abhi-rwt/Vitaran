@@ -53,11 +53,14 @@ async function login(e){
   e.preventDefault();
 
   const form = e.target;
-
   if(!form.checkValidity()){
     form.reportValidity();
     return;
   }
+
+  const btn = e.target.querySelector('.btn');
+  btn.disabled = true;
+  btn.innerText = 'Logging in...';
 
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
@@ -71,15 +74,29 @@ async function login(e){
 
     const data = await res.json();
 
-    if(data.success){
+    if(res.ok && data.success){
+      // 🔥 FIX 1: Token + User dono save karo
       localStorage.setItem("token", data.token);
-      window.location.href="dashboard.html";
-    }else{
-      showModal(data.message || "Login failed");
+      localStorage.setItem("user", JSON.stringify(data.user));
+      localStorage.setItem("userCacheTime", Date.now());
+      
+      // 🔥 FIX 2: Profile complete check karke redirect
+      if (data.user.profileCompleted === true) {
+        window.location.href = "dashboard.html";
+      } else {
+        window.location.href = "complete-profile.html";
+      }
+    } else {
+      showModal(data.message || "Invalid email or password");
+      btn.disabled = false;
+      btn.innerText = 'Login';
     }
 
-  }catch(err){
-    showModal("Server error");
+  } catch(err) {
+    console.error('Login error:', err);
+    showModal("Server error. Please try again.");
+    btn.disabled = false;
+    btn.innerText = 'Login';
   }
 }
 
