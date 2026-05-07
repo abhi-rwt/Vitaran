@@ -1,9 +1,9 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.9
- * FIX: Verify popup now works on first login
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V7.0
+ * FIX: Bulletproof verify popup + Backend fail-safe
  ************************************************/
 
-console.log("🔥🔥🔥 JS FILE V6.9 LOADED 🔥🔥🔥");
+console.log("🔥🔥🔥 JS FILE V7.0 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -77,25 +77,20 @@ function updateLocalStats(platform, action, profit = 0){
 
     // ===== ACCEPT ORDER =====
     if(action === "accept"){
-        // ALL CATEGORY
         statsByCategory.all.totalOrders += 1;
         statsByCategory.all.active += 1;
-
-        // SPECIFIC CATEGORY
         statsByCategory[category].totalOrders += 1;
         statsByCategory[category].active += 1;
     }
 
     // ===== COMPLETE ORDER =====
     if(action === "complete"){
-        // ALL CATEGORY
         if(statsByCategory.all.active > 0){
             statsByCategory.all.active -= 1;
         }
         statsByCategory.all.completed += 1;
         statsByCategory.all.earnings += profit;
 
-        // SPECIFIC CATEGORY
         if(statsByCategory[category].active > 0){
             statsByCategory[category].active -= 1;
         }
@@ -103,13 +98,8 @@ function updateLocalStats(platform, action, profit = 0){
         statsByCategory[category].earnings += profit;
     }
 
-    // SAVE
     localStorage.setItem("vitaranStats", JSON.stringify(statsByCategory));
-
-    // UPDATE MAIN STATS
     stats = statsByCategory.all;
-
-    // UI UPDATE
     updateStatsUI();
 }
 
@@ -147,9 +137,9 @@ function updateStatsUI(){
     if(titleEl) titleEl.innerText = titles[currentStatsFilter] || "Dashboard Stats";
 }
 
-// 🔥 MAIN INIT - FIXED V6.9
+// 🔥 MAIN INIT - BULLETPROOF V7.0
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("🔥 Dashboard JS V6.9 DOM Loaded");
+    console.log("🔥 Dashboard JS V7.0 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -174,7 +164,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             method: "POST",
             headers: {
                 "Content-Type":"application/json",
-                "Cache-Control": "no-cache" // 🔥 FIX: No cache
+                "Cache-Control": "no-cache, no-store, must-revalidate",
+                "Pragma": "no-cache"
             },
             body: JSON.stringify({ token })
         });
@@ -182,28 +173,32 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (!res.ok) throw new Error('Auth failed');
 
         const data = await res.json();
-        console.log("🔥 API /api/auth/me Response:", data);
+        console.log("🔥🔥🔥 FULL API RESPONSE:", data);
 
         const user = data.user || data;
-        console.log("🔥 User Plan:", user.plan, "| Verified:", user.isVerified);
+        console.log("🔥 User Plan:", user.plan);
+        console.log("🔥 isVerified RAW:", user.isVerified);
+        console.log("🔥 isVerified TYPE:", typeof user.isVerified);
 
         const userId = user._id;
         localStorage.setItem('userId', userId);
 
         currentPlan = user.plan;
         updatePlanBadge(user.plan);
-        console.log("🔥 currentPlan set to:", currentPlan);
 
-        // 🔥 FIX: Sirf isVerified check kar, isFirstLogin ignore
-        if (!user.isVerified) {
-            console.log("🔥 User not verified, showing popup");
+        // 🔥 BULLETPROOF CHECK: Only true = verified, everything else = not verified
+        const isUserVerified = user.isVerified === true;
+        console.log("🔥 FINAL isUserVerified:", isUserVerified);
+
+        if (!isUserVerified) {
+            console.log("🔥🔥🔥 OPENING VERIFY MODAL 🔥🔥🔥");
             document.getElementById("ordersCard").style.display = "none";
             document.getElementById("profileNotice").style.display = "flex";
             document.getElementById("verifyModal").style.display = "flex";
             document.body.classList.add("modal-open");
             initFilterButtons();
         } else {
-            console.log("🔥 User verified, showing orders");
+            console.log("🔥 User verified, showing dashboard");
             document.getElementById("profileNotice").style.display = "none";
             document.getElementById("verifyModal").style.display = "none";
             document.getElementById("ordersCard").style.display = "block";
@@ -217,7 +212,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             initDashboard();
         }
     } catch (err) {
-        console.error(err);
+        console.error("🔥 ERROR:", err);
         localStorage.removeItem("token");
         window.location.href = "login.html";
     }
@@ -720,7 +715,7 @@ async function acceptOrder(orderKM,profit,platform){
     localStorage.setItem("currentOrderProfit", profit);
     localStorage.setItem("currentOrderPlatform", platform);
 
-    updateLocalStats(platform, "accept"); // 🔥 LINE ADD KAR
+    updateLocalStats(platform, "accept");
 
     try {
       const token = localStorage.getItem("token");
@@ -820,7 +815,7 @@ function initActionFlow(){
         const profit = parseInt(localStorage.getItem("currentOrderProfit") || "0");
         const platform = localStorage.getItem("currentOrderPlatform") || "";
 
-        updateLocalStats(platform, "complete", profit); // 🔥 LINE ADD KAR
+        updateLocalStats(platform, "complete", profit);
 
         try {
           const token = localStorage.getItem("token");
@@ -1018,6 +1013,6 @@ function openVerify(){
 function logout(){
     localStorage.removeItem("token");
     localStorage.removeItem("userId");
-    localStorage.removeItem("vitaranStats"); // 🔥 Stats bhi clear karo
+    localStorage.removeItem("vitaranStats");
     window.location.href="login.html";
 }
