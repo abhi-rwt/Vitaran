@@ -1,9 +1,9 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.8
- * FIX: Category filter now works for Food/Grocery
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.9
+ * FIXED: ID validation, Filter disable, Empty state
  ************************************************/
 
-console.log("🔥🔥🔥 JS FILE V6.8 LOADED 🔥🔥🔥");
+console.log("🔥🔥🔥 JS FILE V6.9 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -100,7 +100,7 @@ function updateStatsUI(){
 
 // 🔥 MAIN INIT - FIXED WITH DEBUG
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("🔥 Dashboard JS V6.8 DOM Loaded");
+    console.log("🔥 Dashboard JS V6.9 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -138,7 +138,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         const userId = user._id;
         localStorage.setItem('userId', userId);
 
-        // 🔥 FIX 1: PLAN BADGE WITH ARROW
         currentPlan = user.plan;
         updatePlanBadge(user.plan);
         console.log("🔥 currentPlan set to:", currentPlan);
@@ -170,7 +169,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 /* =========================================
-   🔥 FIX 1: PLAN BADGE WITH ARROW
+   🔥 PLAN BADGE WITH ARROW
 ========================================= */
 
 function updatePlanBadge(plan) {
@@ -249,7 +248,7 @@ function getSmartKM(platform){
     return (Math.random()*4 + 2).toFixed(1);
 }
 
-/* ================= MAP ================= */
+/* ================= MAP - UNTOUCHED ================= */
 
 function initMap(){
     const mapDiv = document.getElementById('map');
@@ -297,40 +296,30 @@ function getLogo(name){
     return `/logos/${map[name] || "default.png"}`;
 }
 
-// 🔥 FIX 2: GET ALLOWED PLATFORMS - FOOD-ECOMMERCE SUPPORT
 function getAllowedPlatforms(plan){
     if(!plan) return [];
     plan = plan.toString().toLowerCase().trim();
     console.log("🔥 getAllowedPlatforms input:", plan);
 
     if(plan.includes("all-in-one") || plan.includes("all in one")) {
-        console.log("🔥 Allowed: ALL");
         return PLATFORM_CONFIG.all;
     }
-    // 🔥 FOOD + E-COMMERCE
     if(plan.includes("food") && plan.includes("e-commerce")) {
-        console.log("🔥 Allowed: FOOD + E-COMMERCE");
         return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.ecommerce];
     }
-    // 🔥 GROCERY + E-COMMERCE
     if(plan.includes("grocery") && plan.includes("e-commerce")) {
-        console.log("🔥 Allowed: GROCERY + E-COMMERCE");
         return [...PLATFORM_CONFIG.grocery,...PLATFORM_CONFIG.ecommerce];
     }
     if(plan.includes("e-commerce") || plan.includes("ecommerce")) {
-        console.log("🔥 Allowed: E-COMMERCE");
         return PLATFORM_CONFIG.ecommerce;
     }
     if(plan.includes("both")) {
-        console.log("🔥 Allowed: BOTH - Food + Grocery");
         return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.grocery];
     }
     if(plan.includes("food")) {
-        console.log("🔥 Allowed: FOOD");
         return PLATFORM_CONFIG.food;
     }
     if(plan.includes("grocery")) {
-        console.log("🔥 Allowed: GROCERY");
         return PLATFORM_CONFIG.grocery;
     }
 
@@ -354,7 +343,7 @@ function getSubscriptionCategory(platform){
     return "all-in-one";
 }
 
-/* ================= 🔥 UPGRADE LOGIC - V6.5 FINAL ================= */
+/* ================= 🔥 UPGRADE LOGIC ================= */
 
 function getUpgradeCategory(targetPlatform){
     const currentPlanLower = currentPlan? currentPlan.toLowerCase().trim() : "";
@@ -362,43 +351,36 @@ function getUpgradeCategory(targetPlatform){
 
     console.log("🔥 Current Plan:", currentPlanLower, "| Target Platform:", targetPlatform, "| Target Category:", targetCategory);
 
-    // Case 1: Koi plan nahi hai
     if(!currentPlanLower || currentPlanLower === 'none') {
         return targetCategory;
     }
 
-    // Case 2: Already All-in-One
     if(currentPlanLower.includes("all-in-one")) {
         return "all-in-one";
     }
 
-    // Case 3: Food plan hai
     if(currentPlanLower.includes("food") &&!currentPlanLower.includes("grocery") &&!currentPlanLower.includes("e-commerce")) {
         if(targetCategory === "quick-commerce-food") return "quick-commerce-food";
         if(targetCategory === "quick-commerce-grocery") return "both";
         if(targetCategory === "e-commerce") return "food-ecommerce";
     }
 
-    // Case 4: Grocery plan hai
     if(currentPlanLower.includes("grocery") &&!currentPlanLower.includes("food") &&!currentPlanLower.includes("e-commerce")) {
         if(targetCategory === "quick-commerce-grocery") return "quick-commerce-grocery";
         if(targetCategory === "quick-commerce-food") return "both";
         if(targetCategory === "e-commerce") return "grocery-ecommerce";
     }
 
-    // Case 5: E-commerce plan hai
     if(currentPlanLower.includes("e-commerce") || currentPlanLower.includes("ecommerce")) {
         if(targetCategory === "e-commerce") return "e-commerce";
         if(targetCategory === "quick-commerce-food") return "food-ecommerce";
         if(targetCategory === "quick-commerce-grocery") return "grocery-ecommerce";
     }
 
-    // Case 6: Both plan hai - koi bhi click = All-in-One
     if(currentPlanLower.includes("both")) {
         return "all-in-one";
     }
 
-    // Case 7: food-ecommerce ya grocery-ecommerce hai
     if(currentPlanLower.includes("food-ecommerce")) {
         if(targetCategory === "quick-commerce-grocery") return "all-in-one";
         return "food-ecommerce";
@@ -412,7 +394,7 @@ function getUpgradeCategory(targetPlatform){
     return targetCategory;
 }
 
-/* ================= 🔥 FILTER BUTTON HANDLERS - V6.6 FINAL ================= */
+/* ================= 🔥 FILTER BUTTON HANDLERS ================= */
 
 function handleMainFilter(plan){
     console.log("🔥 Main button clicked:", plan);
@@ -421,7 +403,7 @@ function handleMainFilter(plan){
     if(plan === "Quick Commerce"){
         subPlanRow.style.display = "flex";
         renderSubFilters();
-        currentFilter = "Food"; // Default Food
+        currentFilter = "Food";
     } else {
         subPlanRow.style.display = "none";
         currentFilter = plan;
@@ -438,13 +420,10 @@ function handleSubFilter(subplan){
     initDashboard();
 }
 
-/* ================= 🔥 FIX: ALWAYS SHOW ALL 3 SUB-TABS ================= */
-
 function renderSubFilters() {
   const subPlanRow = document.getElementById('subPlanFilters');
   if (!subPlanRow) return;
 
-  // 🔥 HAMESHA 3 BUTTONS DIKHAO - PLAN CHECK MAT KARO
   let html = `
     <button class="filter-btn ${currentFilter === 'Food'? 'active' : ''}" data-subplan="Food" onclick="handleSubFilter('Food')">Food</button>
     <button class="filter-btn ${currentFilter === 'Grocery'? 'active' : ''}" data-subplan="Grocery" onclick="handleSubFilter('Grocery')">Grocery</button>
@@ -454,7 +433,7 @@ function renderSubFilters() {
   subPlanRow.innerHTML = html;
 }
 
-/* ================= FILTER BUTTONS INIT ================= */
+/* ================= 🔥 FILTER BUTTONS INIT - FIXED ================= */
 
 function initFilterButtons(){
     const mainBtns = document.querySelectorAll('.main-plans.filter-btn');
@@ -463,7 +442,6 @@ function initFilterButtons(){
     const planLower = currentPlan? currentPlan.toLowerCase() : "";
     console.log("🔥 initFilterButtons planLower:", planLower);
 
-    // 🔥 FIX 4: FILTER LOGIC - DEFAULT SELECTION
     if(planLower.includes("all-in-one") || planLower.includes("all in one")){
         currentFilter = "All-in-One";
     } else if(planLower.includes("food") && planLower.includes("e-commerce")) {
@@ -477,7 +455,7 @@ function initFilterButtons(){
         setTimeout(() => {
             subPlanRow.style.display = "flex";
             renderSubFilters();
-            currentFilter = "Food"; // Default Food
+            currentFilter = "Food";
             updateFilterUI();
             initDashboard();
         }, 100);
@@ -507,11 +485,11 @@ function initFilterButtons(){
 
     mainBtns.forEach(btn => {
         btn.addEventListener('click', function() {
+            if(this.disabled) return;
             handleMainFilter(this.dataset.plan);
         });
     });
 
-    // 🔥 FIX: Quick Commerce pe hamesha sub-tabs dikhao
     if(currentFilter!== "Quick Commerce" &&!planLower.includes("food") &&!planLower.includes("grocery") &&!planLower.includes("both")){
         subPlanRow.style.display = "none";
     }
@@ -519,24 +497,47 @@ function initFilterButtons(){
     updateFilterUI();
 }
 
+/* ================= 🔥 FIX: DISABLE BUTTONS BASED ON PLAN ================= */
 function updateFilterUI(){
-    document.querySelectorAll('.filter-btn').forEach(btn => {
+    const planLower = currentPlan?.toLowerCase() || '';
+
+    document.querySelectorAll('.main-plans.filter-btn').forEach(btn => {
+        const btnPlan = btn.dataset.plan;
+
+        // 🔥 Disable logic
+        let shouldDisable = false;
+        if(btnPlan === 'E-Commerce' &&!planLower.includes('e-commerce') &&!planLower.includes('all-in-one')){
+            shouldDisable = true;
+        }
+        if(btnPlan === 'Quick Commerce' &&!planLower.includes('food') &&!planLower.includes('grocery') &&!planLower.includes('both') &&!planLower.includes('all-in-one')){
+            shouldDisable = true;
+        }
+        if(btnPlan === 'All-in-One' &&!planLower.includes('all-in-one')){
+            shouldDisable = true;
+        }
+
+        btn.disabled = shouldDisable;
+        btn.style.opacity = shouldDisable? '0.4' : '1';
+        btn.style.cursor = shouldDisable? 'not-allowed' : 'pointer';
+
         btn.classList.remove('active');
-
-        if(btn.dataset.plan === currentFilter){
+        if(btnPlan === currentFilter){
             btn.classList.add('active');
         }
-        if(btn.dataset.plan === "Quick Commerce" && ["Food","Grocery","Both"].includes(currentFilter)){
+        if(btnPlan === "Quick Commerce" && ["Food","Grocery","Both"].includes(currentFilter)){
             btn.classList.add('active');
         }
+    });
 
+    document.querySelectorAll('.sub-plans.filter-btn').forEach(btn => {
+        btn.classList.remove('active');
         if(btn.dataset.subplan === currentFilter){
             btn.classList.add('active');
         }
     });
 }
 
-/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V6.8 ================= */
+/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED ================= */
 
 function initDashboard(){
     const tbody = document.getElementById("ordersTableBody");
@@ -550,7 +551,6 @@ function initDashboard(){
     console.log("🔥 Allowed Platforms:", allowedPlatforms);
     console.log("🔥 Filter Platforms:", filterPlatforms);
 
-    // 🔥 FIX: Pehle sab orders banao, phir filter karo
     let allOrders = [];
     for(let i=0; i<20; i++){
         const allPlatforms = PLATFORM_CONFIG.all;
@@ -568,10 +568,8 @@ function initDashboard(){
         });
     }
 
-    // 🔥 FILTER: Sirf current filter ke orders dikhao
     let orders = allOrders.filter(o => filterPlatforms.includes(o.platform));
 
-    // Agar filter ke baad 0 hai to random se bharo
     if(orders.length === 0 && filterPlatforms.length > 0) {
         for(let i=0; i<8; i++){
             const name = filterPlatforms[Math.floor(Math.random()*filterPlatforms.length)];
@@ -597,7 +595,7 @@ function initDashboard(){
         tbody.innerHTML = `
             <tr>
                 <td colspan="7" style="text-align:center;padding:20px;">
-                    No orders available for ${currentFilter}
+                    No orders available for ${currentFilter}. Upgrade your plan to see more.
                 </td>
             </tr>
         `;
@@ -820,7 +818,7 @@ function openCamera(){
     });
 }
 
-/* ================= VERIFY SYSTEM ================= */
+/* ================= 🔥 VERIFY SYSTEM - FIXED ================= */
 
 function initVerificationUI(){
     const dpUpload = document.getElementById("dpUpload");
@@ -854,14 +852,14 @@ function initVerificationUI(){
         idTypeSelect.onchange = () => {
             const type = idTypeSelect.value;
 
-            if(type === 'Aadhar' || type === 'Aadhaar Card' || type === 'aadhaar'){
+            if(type === 'aadhaar'){
                 idNumberInput.type = 'text';
                 idNumberInput.inputMode = 'numeric';
                 idNumberInput.maxLength = 12;
-                idNumberInput.placeholder = 'Enter 12 digit Aadhar';
+                idNumberInput.placeholder = 'Enter 12 digit Aadhaar';
                 idNumberInput.value = '';
             }
-            else if(type === 'PAN' || type === 'PAN Card' || type === 'pan'){
+            else if(type === 'pan'){
                 idNumberInput.type = 'text';
                 idNumberInput.inputMode = 'text';
                 idNumberInput.maxLength = 10;
@@ -873,30 +871,28 @@ function initVerificationUI(){
         idNumberInput.oninput = (e) => {
             const type = idTypeSelect.value;
 
-            if(type === 'Aadhar' || type === 'Aadhaar Card' || type === 'aadhaar'){
+            if(type === 'aadhaar'){
                 e.target.value = e.target.value.replace(/[^0-9]/g, '');
             }
-            else if(type === 'PAN' || type === 'PAN Card' || type === 'pan'){
+            else if(type === 'pan'){
                 e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
             }
         };
     }
 }
 
+/* ================= 🔥 FIX: ID VALIDATION ================= */
 function validateId() {
-  let idType = document.getElementById("idType").value;
+  const idType = document.getElementById("idType").value;
   const idNum = document.getElementById("idNumber").value.toUpperCase();
 
-  if(idType === 'Aadhaar Card' || idType === 'aadhaar') idType = 'Aadhar';
-  if(idType === 'PAN Card' || idType === 'pan') idType = 'PAN';
-
-  if(idType === 'Aadhar') {
+  if(idType === 'aadhaar') {
     if(!/^\d{12}$/.test(idNum)) {
-      showToast('Aadhar must be 12 digits only', 'error');
+      showToast('Aadhaar must be 12 digits only', 'error');
       return false;
     }
   }
-  else if(idType === 'PAN') {
+  else if(idType === 'pan') {
     if(!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(idNum)) {
       showToast('PAN format: ABCDE1234F', 'error');
       return false;
@@ -918,8 +914,9 @@ async function verifyUser(){
     const previewImg = document.getElementById("preview");
     const photo = previewImg.src;
 
-    if(idType === 'Aadhaar Card' || idType === 'aadhaar') idType = 'Aadhar';
-    if(idType === 'PAN Card' || idType === 'pan') idType = 'PAN';
+    // 🔥 FIX: Backend ko 'Aadhar' chahiye, frontend me 'aadhaar' hai
+    if(idType === 'aadhaar') idType = 'Aadhar';
+    if(idType === 'pan') idType = 'PAN';
 
     if(!photo || photo.includes('149071.png')){
         showToast("Upload Profile Photo 📸", "error");
