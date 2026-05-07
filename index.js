@@ -48,8 +48,8 @@ if (!mongoUri) {
 }
 
 mongoose.connect(mongoUri)
- .then(() => console.log("🟢 MongoDB Connected to Atlas (Vitaran DB)"))
- .catch(err => {
+.then(() => console.log("🟢 MongoDB Connected to Atlas (Vitaran DB)"))
+.catch(err => {
     console.error("🔴 MongoDB Connection Failed:", err.message);
     process.exit(1);
   });
@@ -164,7 +164,8 @@ app.post("/api/auth/me", async (req, res) => {
         plan: user.plan,
         photo: user.photo || null,
         isFirstLogin: user.isFirstLogin || false,
-        isVerified: user.isVerified || false
+        isVerified: user.isVerified || false,
+        profileCompleted: user.profileCompleted || false
       }
     });
 
@@ -199,6 +200,50 @@ app.post("/api/auth/reset-password", async (req, res) => {
   } catch (err) {
     console.log("Reset Error:", err);
     res.status(500).json({ success: false });
+  }
+});
+
+/* ===================== COMPLETE PROFILE - 🔥 NEW ROUTE ADDED ===================== */
+app.post("/api/auth/complete-profile", async (req, res) => {
+  try {
+    const { token, plan, idType, idNum, photo } = req.body;
+
+    if (!token ||!plan ||!idType ||!idNum) {
+      return res.json({ success: false, error: "All fields required" });
+    }
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await User.findById(decoded.id);
+
+    if (!user) return res.json({ success: false, error: "User not found" });
+
+    user.plan = plan;
+    user.idType = idType;
+    user.idNumber = idNum;
+    user.photo = photo;
+    user.profileCompleted = true;
+    user.isVerified = true;
+    user.isFirstLogin = false;
+    user.planActivatedAt = new Date();
+
+    await user.save();
+
+    res.json({
+      success: true,
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        plan: user.plan,
+        photo: user.photo,
+        profileCompleted: true,
+        isVerified: true
+      }
+    });
+
+  } catch (err) {
+    console.log("Complete Profile Error:", err);
+    res.json({ success: false, error: err.message });
   }
 });
 
