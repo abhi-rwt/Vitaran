@@ -1,9 +1,9 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.8
- * FIX: Category filter now works for Food/Grocery
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V6.9
+ * FIX: Stats category update + Both plan default + Function order fixed
  ************************************************/
 
-console.log("🔥🔥🔥 JS FILE V6.8 LOADED 🔥🔥🔥");
+console.log("🔥🔥🔥 JS FILE V6.9 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -56,41 +56,6 @@ let statsByCategory = {
   grocery: { totalOrders: 0, active: 0, completed: 0, earnings: 0 }
 };
 
-// 🔥 FIX: LOCAL STATS UPDATE FUNCTION
-function updateLocalStats(platform, action) {
-    console.log("🔥 updateLocalStats:", platform, action);
-
-    let category = 'all';
-    if (PLATFORM_CONFIG.food.includes(platform)) category = 'food';
-    else if (PLATFORM_CONFIG.grocery.includes(platform)) category = 'grocery';
-    else if (PLATFORM_CONFIG.ecommerce.includes(platform)) category = 'ecommerce';
-
-    if (action === 'accept') {
-        stats.totalOrders++;
-        stats.active++;
-        statsByCategory.all.totalOrders++;
-        statsByCategory.all.active++;
-        statsByCategory[category].totalOrders++;
-        statsByCategory[category].active++;
-    }
-    else if (action === 'complete') {
-        const profit = parseInt(localStorage.getItem("currentOrderProfit") || "0");
-        stats.active--;
-        stats.completed++;
-        stats.earnings += profit;
-        statsByCategory.all.active--;
-        statsByCategory.all.completed++;
-        statsByCategory.all.earnings += profit;
-        statsByCategory[category].active--;
-        statsByCategory[category].completed++;
-        statsByCategory[category].earnings += profit;
-    }
-
-    updateStatsUI();
-    console.log("🔥 Updated stats:", statsByCategory);
-}
-window.updateLocalStats = updateLocalStats;
-
 async function loadUserStats() {
   const token = localStorage.getItem("token");
   if(!token) return;
@@ -135,7 +100,7 @@ function updateStatsUI(){
 
 // 🔥 MAIN INIT - FIXED WITH DEBUG
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("🔥 Dashboard JS V6.8 DOM Loaded");
+    console.log("🔥 Dashboard JS V6.9 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -173,7 +138,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         const userId = user._id;
         localStorage.setItem('userId', userId);
 
-        // 🔥 FIX 1: PLAN BADGE WITH ARROW
         currentPlan = user.plan;
         updatePlanBadge(user.plan);
         console.log("🔥 currentPlan set to:", currentPlan);
@@ -317,6 +281,41 @@ const PLATFORM_CONFIG = {
     all: ["Amazon","Flipkart","Meesho","Myntra","Swiggy","Zomato","Zepto","Instamart","Blinkit"]
 };
 
+// 🔥 FIX: updateLocalStats AB PLATFORM_CONFIG KE NEECHE HAI
+function updateLocalStats(platform, action) {
+    console.log("🔥 updateLocalStats:", platform, action);
+
+    let category = 'all';
+    if (PLATFORM_CONFIG.food.includes(platform)) category = 'food';
+    else if (PLATFORM_CONFIG.grocery.includes(platform)) category = 'grocery';
+    else if (PLATFORM_CONFIG.ecommerce.includes(platform)) category = 'ecommerce';
+
+    if (action === 'accept') {
+        stats.totalOrders++;
+        stats.active++;
+        statsByCategory.all.totalOrders++;
+        statsByCategory.all.active++;
+        statsByCategory[category].totalOrders++;
+        statsByCategory[category].active++;
+    }
+    else if (action === 'complete') {
+        const profit = parseInt(localStorage.getItem("currentOrderProfit") || "0");
+        stats.active--;
+        stats.completed++;
+        stats.earnings += profit;
+        statsByCategory.all.active--;
+        statsByCategory.all.completed++;
+        statsByCategory.all.earnings += profit;
+        statsByCategory[category].active--;
+        statsByCategory[category].completed++;
+        statsByCategory[category].earnings += profit;
+    }
+
+    updateStatsUI();
+    console.log("🔥 Updated stats:", statsByCategory);
+}
+window.updateLocalStats = updateLocalStats;
+
 function getLogo(name){
     const map = {
         Swiggy: "swiggy.png",
@@ -342,12 +341,10 @@ function getAllowedPlatforms(plan){
         console.log("🔥 Allowed: ALL");
         return PLATFORM_CONFIG.all;
     }
-    // 🔥 FOOD + E-COMMERCE
     if(plan.includes("food") && plan.includes("e-commerce")) {
         console.log("🔥 Allowed: FOOD + E-COMMERCE");
         return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.ecommerce];
     }
-    // 🔥 GROCERY + E-COMMERCE
     if(plan.includes("grocery") && plan.includes("e-commerce")) {
         console.log("🔥 Allowed: GROCERY + E-COMMERCE");
         return [...PLATFORM_CONFIG.grocery,...PLATFORM_CONFIG.ecommerce];
@@ -397,43 +394,36 @@ function getUpgradeCategory(targetPlatform){
 
     console.log("🔥 Current Plan:", currentPlanLower, "| Target Platform:", targetPlatform, "| Target Category:", targetCategory);
 
-    // Case 1: Koi plan nahi hai
     if(!currentPlanLower || currentPlanLower === 'none') {
         return targetCategory;
     }
 
-    // Case 2: Already All-in-One
     if(currentPlanLower.includes("all-in-one")) {
         return "all-in-one";
     }
 
-    // Case 3: Food plan hai
     if(currentPlanLower.includes("food") &&!currentPlanLower.includes("grocery") &&!currentPlanLower.includes("e-commerce")) {
         if(targetCategory === "quick-commerce-food") return "quick-commerce-food";
         if(targetCategory === "quick-commerce-grocery") return "both";
         if(targetCategory === "e-commerce") return "food-ecommerce";
     }
 
-    // Case 4: Grocery plan hai
     if(currentPlanLower.includes("grocery") &&!currentPlanLower.includes("food") &&!currentPlanLower.includes("e-commerce")) {
         if(targetCategory === "quick-commerce-grocery") return "quick-commerce-grocery";
         if(targetCategory === "quick-commerce-food") return "both";
         if(targetCategory === "e-commerce") return "grocery-ecommerce";
     }
 
-    // Case 5: E-commerce plan hai
     if(currentPlanLower.includes("e-commerce") || currentPlanLower.includes("ecommerce")) {
         if(targetCategory === "e-commerce") return "e-commerce";
         if(targetCategory === "quick-commerce-food") return "food-ecommerce";
         if(targetCategory === "quick-commerce-grocery") return "grocery-ecommerce";
     }
 
-    // Case 6: Both plan hai - koi bhi click = All-in-One
     if(currentPlanLower.includes("both")) {
         return "all-in-one";
     }
 
-    // Case 7: food-ecommerce ya grocery-ecommerce hai
     if(currentPlanLower.includes("food-ecommerce")) {
         if(targetCategory === "quick-commerce-grocery") return "all-in-one";
         return "food-ecommerce";
@@ -456,7 +446,7 @@ function handleMainFilter(plan){
     if(plan === "Quick Commerce"){
         subPlanRow.style.display = "flex";
         renderSubFilters();
-        currentFilter = "Food"; // Default Food
+        currentFilter = "Food";
     } else {
         subPlanRow.style.display = "none";
         currentFilter = plan;
@@ -479,7 +469,6 @@ function renderSubFilters() {
   const subPlanRow = document.getElementById('subPlanFilters');
   if (!subPlanRow) return;
 
-  // 🔥 HAMESHA 3 BUTTONS DIKHAO - PLAN CHECK MAT KARO
   let html = `
     <button class="filter-btn ${currentFilter === 'Food'? 'active' : ''}" data-subplan="Food" onclick="handleSubFilter('Food')">Food</button>
     <button class="filter-btn ${currentFilter === 'Grocery'? 'active' : ''}" data-subplan="Grocery" onclick="handleSubFilter('Grocery')">Grocery</button>
@@ -498,7 +487,6 @@ function initFilterButtons(){
     const planLower = currentPlan? currentPlan.toLowerCase() : "";
     console.log("🔥 initFilterButtons planLower:", planLower);
 
-    // 🔥 FIX 4: FILTER LOGIC - DEFAULT SELECTION
     if(planLower.includes("all-in-one") || planLower.includes("all in one")){
         currentFilter = "All-in-One";
     } else if(planLower.includes("food") && planLower.includes("e-commerce")) {
@@ -512,7 +500,7 @@ function initFilterButtons(){
         setTimeout(() => {
             subPlanRow.style.display = "flex";
             renderSubFilters();
-            currentFilter = "Both"; // 🔥 FOOD ki jagah BOTH
+            currentFilter = "Both"; // 🔥 FIXED: Both default
             updateFilterUI();
             initDashboard();
         }, 100);
@@ -546,7 +534,6 @@ function initFilterButtons(){
         });
     });
 
-    // 🔥 FIX: Quick Commerce pe hamesha sub-tabs dikhao
     if(currentFilter!== "Quick Commerce" &&!planLower.includes("food") &&!planLower.includes("grocery") &&!planLower.includes("both")){
         subPlanRow.style.display = "none";
     }
@@ -585,7 +572,6 @@ function initDashboard(){
     console.log("🔥 Allowed Platforms:", allowedPlatforms);
     console.log("🔥 Filter Platforms:", filterPlatforms);
 
-    // 🔥 FIX: Pehle sab orders banao, phir filter karo
     let allOrders = [];
     for(let i=0; i<20; i++){
         const allPlatforms = PLATFORM_CONFIG.all;
@@ -603,10 +589,8 @@ function initDashboard(){
         });
     }
 
-    // 🔥 FILTER: Sirf current filter ke orders dikhao
     let orders = allOrders.filter(o => filterPlatforms.includes(o.platform));
 
-    // Agar filter ke baad 0 hai to random se bharo
     if(orders.length === 0 && filterPlatforms.length > 0) {
         for(let i=0; i<8; i++){
             const name = filterPlatforms[Math.floor(Math.random()*filterPlatforms.length)];
@@ -1000,3 +984,8 @@ function logout(){
     localStorage.removeItem("userId");
     window.location.href="login.html";
 }
+
+// 🔥 GLOBAL FIX
+window.initDashboard = initDashboard;
+window.acceptOrder = acceptOrder;
+window.updateLocalStats = updateLocalStats;
