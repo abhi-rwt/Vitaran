@@ -631,7 +631,7 @@ function updateFilterUI(){
     });
 }
 
-/* ================= DASHBOARD - UPGRADE BUTTON ================= */
+/* ================= DASHBOARD - UPGRADE BUTTON V7.4 ================= */
 
 function initDashboard(){
     const tbody = document.getElementById("ordersTableBody");
@@ -717,22 +717,39 @@ function initDashboard(){
         <td class="${isHigh && o.isAllowed? "green" : ""}">₹${o.profit}</td>
         <td>
             <button class="btn accept"
+                    data-platform="${o.platform}"
+                    data-profit="${o.profit}"
+                    data-km="${o.km}"
+                    data-locked="${planLocked}"
+                    data-profit-locked="${profitLocked}"
                     ${profitLocked &&!planLocked? 'disabled' : ''}>
                 ${planLocked? 'Upgrade' : (profitLocked? 'Locked' : 'Accept')}
             </button>
         </td>
         `;
 
-        const btn = tr.querySelector("button");
-        btn.onclick = () => {
+        tbody.appendChild(tr);
+    });
+
+    // 🔥 FIX: Event delegation - buttons append ke baad lagao
+    document.querySelectorAll('.btn.accept').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const platform = this.dataset.platform;
+            const profit = Number(this.dataset.profit);
+            const km = Number(this.dataset.km);
+            const planLocked = this.dataset.locked === 'true';
+            const profitLocked = this.dataset.profitLocked === 'true';
+
+            console.log("🔥🔥 BUTTON CLICKED:", {platform, profit, km, planLocked, profitLocked});
+
             if(planLocked){
-                let category = getUpgradeCategory(o.platform);
-                console.log("🔥 Platform:", o.platform, "| Final Category:", category);
+                let category = getUpgradeCategory(platform);
+                console.log("🔥 Platform:", platform, "| Final Category:", category);
 
                 let targetTab = 'ecom';
-                if(['Swiggy','Zomato'].includes(o.platform)) targetTab = 'food';
-                else if(['Zepto','Instamart','Blinkit'].includes(o.platform)) targetTab = 'grocery';
-                else if(['Amazon','Flipkart','Meesho','Myntra'].includes(o.platform)) targetTab = 'ecom';
+                if(['Swiggy','Zomato'].includes(platform)) targetTab = 'food';
+                else if(['Zepto','Instamart','Blinkit'].includes(platform)) targetTab = 'grocery';
+                else if(['Amazon','Flipkart','Meesho','Myntra'].includes(platform)) targetTab = 'ecom';
 
                 showToast(`Upgrade to ${category} plan`);
                 localStorage.setItem("allowUpgrade", "true");
@@ -746,21 +763,25 @@ function initDashboard(){
                 showToast("Low profit order complete karo ❌","error");
                 return;
             }
-            acceptOrder(parseFloat(o.km), o.profit, o.platform);
-        };
-        tbody.appendChild(tr);
+            acceptOrder(km, profit, platform);
+        });
     });
 }
 
-/* ================= ACCEPT ORDER - STATS FIX ================= */
+/* ================= ACCEPT ORDER - STATS FIX V7.4 ================= */
 
 async function acceptOrder(orderKM,profit,platform){
-    console.log("🔥 ACCEPT ORDER:", {orderKM, profit, platform});
+    console.log("🔥🔥🔥 ACCEPT ORDER CALLED:", {orderKM, profit, platform});
 
     localStorage.setItem("currentOrderProfit", profit);
     localStorage.setItem("currentOrderPlatform", platform);
 
-    updateLocalStats(platform, "accept"); // 🔥 LOCAL STATS UPDATE
+    // 🔥 Stats update
+    if(typeof updateLocalStats === 'function') {
+        updateLocalStats(platform, "accept");
+    } else {
+        console.error("🔥 updateLocalStats function not found!");
+    }
 
     try {
       const token = localStorage.getItem("token");
@@ -773,17 +794,26 @@ async function acceptOrder(orderKM,profit,platform){
       console.log('Stats update error:', err);
     }
 
-    document.getElementById("mapContainer").classList.add("map-full");
-    document.getElementById("ordersCard")?.classList.add("fade");
+    const mapContainer = document.getElementById("mapContainer");
+    const ordersCard = document.getElementById("ordersCard");
+    const actionBar = document.getElementById("actionBar");
+
+    if(mapContainer) mapContainer.classList.add("map-full");
+    if(ordersCard) ordersCard.classList.add("fade");
 
     setTimeout(()=>{
-        document.getElementById("actionBar").style.display="flex";
-        map.invalidateSize();
+        if(actionBar) actionBar.style.display="flex";
+        if(map) map.invalidateSize();
     },500);
 
     markers.forEach(m=>map.removeLayer(m));
     markers=[];
     if(routeLine) map.removeLayer(routeLine);
+
+    if(!navigator.geolocation) {
+        showToast("Location not supported ❌","error");
+        return;
+    }
 
     navigator.geolocation.getCurrentPosition(async pos=>{
         const user = [pos.coords.latitude,pos.coords.longitude];
@@ -824,7 +854,10 @@ async function acceptOrder(orderKM,profit,platform){
             routeLine = L.polyline([user,pickup,drop],{color:"red",weight:5}).addTo(map);
         }
         map.fitBounds(routeLine.getBounds(),{padding:[50,50]});
-    },()=>showToast("Allow location ❌","error"));
+    },(err)=>{
+        console.error("🔥 Geolocation error:", err);
+        showToast("Allow location ❌","error");
+    });
 }
 
 /* ================= ACTION - STATS FIX ================= */
