@@ -1057,41 +1057,51 @@ function validateId() {
   return true;
 }
 
-// 🔥 FIXED: Added plan selection
+// 🔥 FIXED: planSelect hata diya, currentPlan use karo
 async function verifyUser(){
-    if(!validateId()) return;
+    console.log("🔥 Verify button clicked");
+
+    if(!validateId()) {
+        console.log("🔥 ID validation failed");
+        return;
+    }
 
     let idType = document.getElementById("idType").value;
     const idNum = document.getElementById("idNumber").value.toUpperCase();
-    const plan = document.getElementById("planSelect").value; // 🔥 NEW
     const token = localStorage.getItem("token");
     const previewImg = document.getElementById("preview");
     const photo = previewImg.src;
 
+    // 🔥 FIX: Plan already exist karta hai, HTML mein nahi mangna
+    const plan = currentPlan || "E-Commerce";
+
+    console.log("🔥 Data:", { idType, idNum, plan, token: token? "exists" : "missing" });
+
     if(idType === 'Aadhaar Card' || idType === 'aadhaar') idType = 'Aadhar';
     if(idType === 'PAN Card' || idType === 'pan') idType = 'PAN';
-
-    // 🔥 NEW: Plan validation
-    if(!plan || plan === ''){
-        showToast("Please select a delivery plan", "error");
-        return;
-    }
 
     if(!photo || photo.includes('149071.png')){
         showToast("Upload Profile Photo 📸", "error");
         return;
     }
 
+    if(!token){
+        showToast("Please login again", "error");
+        window.location.href = "/login.html";
+        return;
+    }
+
     try {
+        showToast("Processing...", "info");
+
         const res = await fetch('/api/auth/complete-profile', {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
+                'Content-Type': 'application/json'
             },
             body: JSON.stringify({
                 token,
-                plan, // 🔥 NEW
+                plan,
                 idType,
                 idNum,
                 photo
@@ -1099,6 +1109,7 @@ async function verifyUser(){
         });
 
         const data = await res.json();
+        console.log("🔥 API Response:", data);
 
         if (!res.ok ||!data.success) {
           throw new Error(data.error || 'Verify failed');
@@ -1106,7 +1117,6 @@ async function verifyUser(){
 
         // Update localStorage
         const user = JSON.parse(localStorage.getItem('user') || '{}');
-        user.plan = plan;
         user.profileCompleted = true;
         user.isVerified = true;
         user.photo = data.user?.photo || photo;
@@ -1121,11 +1131,11 @@ async function verifyUser(){
             location.reload();
         }, 1000);
     } catch (err) {
+        console.error("🔥 Verify Error:", err);
         showToast(err.message || "Verification failed ❌", "error");
     }
 }
 
-// 🔥 NEW: Open verify modal function
 function openVerify(){
     document.getElementById("verifyModal").style.display = "flex";
     document.body.classList.add("modal-open");
@@ -1224,8 +1234,8 @@ function openProfileModal() {
         headers: { "Content-Type":"application/json" },
         body: JSON.stringify({ token: localStorage.getItem("token") })
     })
-   .then(res => res.json())
-   .then(data => {
+  .then(res => res.json())
+  .then(data => {
         if (data.success) {
             currentUserData = data.user;
 
@@ -1250,7 +1260,7 @@ function openProfileModal() {
             document.getElementById("profileModal").style.display = "flex";
         }
     })
-   .catch(err => console.log("Error loading profile:", err));
+  .catch(err => console.log("Error loading profile:", err));
 }
 
 function closeProfileModal() {
