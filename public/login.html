@@ -61,7 +61,6 @@ async function login(e){
   loginBtn.textContent = "Logging in...";
 
   try {
-    // REAL BACKEND LOGIN WITH JWT
     const res = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -71,43 +70,38 @@ async function login(e){
     const data = await res.json();
 
     if (res.ok && data.token) {
-      // Save JWT token
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
-      localStorage.setItem("userCacheTime", Date.now());
       
-      showToast("Login Success! ✅");
-      
-      // CHECK IF SUBSCRIPTION DONE OR NOT
-      setTimeout(() => {
-        if (data.user.subscription && data.user.subscription !== "none") {
-          // Subscription already hai → Direct Dashboard
-          window.location.href = "/dashboard.html";
-        } else {
-          // First time login → Subscription page pe bhejo
-          window.location.href = "/subscription.html";
-        }
-      }, 500);
+      // 🔥 ALERT HATA DIYA - Direct redirect
+      if (data.user.subscription && data.user.subscription !== "none") {
+        window.location.href = "/dashboard.html";
+      } else {
+        window.location.href = "/subscription.html";
+      }
       
     } else {
       showModal(data.message || "Invalid email or password");
+      loginBtn.disabled = false;
+      loginBtn.textContent = "Login";
     }
     
   } catch (err) {
     console.error(err);
     showModal("Server error. Please try again.");
-  } finally {
     loginBtn.disabled = false;
     loginBtn.textContent = "Login";
   }
 }
 
+// 🔥 ALERT WALA FUNCTION HATA DE YA KHALI KAR DE
 function showToast(msg){
-  alert(msg);
+  // alert(msg); <- Ye line hata de
+  console.log(msg);
 }
 
 function showModal(message){
-  alert(message);
+  alert(message); // Error ke liye theek hai
 }
 </script>
 
