@@ -1,6 +1,6 @@
 /************************************************
- * Vitaran - SUBSCRIPTION PAGE LOGIC V7.2
- * FIX: Upgrade flow shows plans directly, not N/A screen
+ * Vitaran - SUBSCRIPTION PAGE LOGIC V7.3
+ * FIX: Auto-detect upgrade route for existing users
  ************************************************/
 
 console.time('PageLoad');
@@ -265,7 +265,6 @@ function setQuick(i) {
 
 async function buyPlan(plan, amount){
   try{
-    // 🔥 FIX: Log plan being sent
     console.log("🔥 buyPlan called with plan:", plan, "| amount:", amount);
     
     const token = localStorage.getItem("token");
@@ -302,11 +301,14 @@ async function buyPlan(plan, amount){
       order_id: orderData.order.id,
 
       handler: async function () {
-        const isUpgrade = localStorage.getItem("allowUpgrade");
+        // 🔥 FIX: Auto-detect if user has existing plan
+        const user = await getCachedUser();
+        const hasExistingPlan = user.plan && user.plan !== 'none';
+        const isUpgrade = localStorage.getItem("allowUpgrade") === 'true' || hasExistingPlan;
+        
         const endpoint = isUpgrade ? "/api/subscription/upgrade" : "/api/subscription/save";
         
-        // 🔥 FIX: Log what's being sent to backend
-        console.log("🔥 Sending to backend - endpoint:", endpoint, "| plan:", plan);
+        console.log("🔥 Sending to backend - endpoint:", endpoint, "| plan:", plan, "| hasExistingPlan:", hasExistingPlan);
         
         const saveRes = await fetch(endpoint, {
           method:"POST",
@@ -319,7 +321,6 @@ async function buyPlan(plan, amount){
           console.log("🔥 Plan saved successfully:", saveData);
           localStorage.removeItem("allowUpgrade");
           localStorage.removeItem("upgradeTarget");
-          // 🔥 FIX: Clear cached user data so dashboard fetches fresh data
           localStorage.removeItem("user");
           localStorage.removeItem("userCacheTime");
           window.location.replace("dashboard.html");
