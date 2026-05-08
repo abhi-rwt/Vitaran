@@ -24,6 +24,11 @@ const userSchema = new mongoose.Schema({
     default: null
   },
 
+  planActivatedAt: {
+    type: Date,
+    default: null
+  },
+
   isVerified: { 
     type: Boolean, 
     default: false 

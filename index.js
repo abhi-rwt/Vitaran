@@ -155,6 +155,12 @@ app.post("/api/auth/me", async (req, res) => {
     if (!user)
       return res.json({ success: false });
 
+    // 🔥 FIX: If user has plan but no planActivatedAt, use createdAt and save to DB
+    if (user.plan && user.plan !== 'none' && !user.planActivatedAt) {
+      user.planActivatedAt = user.createdAt;
+      await user.save();
+    }
+
     res.json({
       success: true,
       user: {
@@ -166,7 +172,8 @@ app.post("/api/auth/me", async (req, res) => {
         isFirstLogin: user.isFirstLogin || false,
         isVerified: user.isVerified || false,
         profileCompleted: user.profileCompleted || false,
-        planActivatedAt: user.planActivatedAt || null // 🔥 LINE 1 ADD KI
+        planActivatedAt: user.planActivatedAt || null,
+        createdAt: user.createdAt
       }
     });
 

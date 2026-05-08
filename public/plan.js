@@ -360,8 +360,22 @@ document.addEventListener("DOMContentLoaded", async () => {
                 plansContainer.innerHTML += card;
             });
         } else if (user.plan && user.plan!== 'none') {
-            // Single plan - show only one card
-            const card = createPlanCard(user.plan, user.planPrice, user.validity, user.startedOn, user.expiresOn);
+            // Single plan - calculate dates from planActivatedAt
+            const planInfo = getPlanInfo(user.plan, { planPrice: user.planPrice });
+            let startDate = user.planActivatedAt;
+            let endDate = null;
+
+            if (startDate) {
+                const start = new Date(startDate);
+                endDate = new Date(start.getTime() + (planInfo.validityDays * 24 * 60 * 60 * 1000));
+            } else if (user.createdAt) {
+                // Fallback to createdAt if planActivatedAt still null
+                startDate = user.createdAt;
+                const start = new Date(startDate);
+                endDate = new Date(start.getTime() + (planInfo.validityDays * 24 * 60 * 60 * 1000));
+            }
+
+            const card = createPlanCard(user.plan, user.planPrice, user.validity, startDate, endDate);
             plansContainer.innerHTML += card;
         } else {
             // No plan
