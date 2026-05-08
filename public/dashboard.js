@@ -1,12 +1,12 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V7.2
- * FIX: Upgrade flow shows plans directly
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V7.3
+ * FIX: Clear cache after upgrade + force fresh user data
  ************************************************/
 
 console.time('PageLoad');
 
 // Remove console.logs for production
-// console.log("🔥🔥🔥 JS FILE V7.2 LOADED 🔥🔥🔥");
+// console.log("🔥🔥🔥 JS FILE V7.3 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -57,13 +57,13 @@ window.onclick = function(e) {
    CACHED USER FETCH - Performance Optimization
 ========================================= */
 
-async function getCachedUser() {
+async function getCachedUser(forceRefresh = false) {
     const cachedUser = localStorage.getItem('user');
     const cacheTime = localStorage.getItem('userCacheTime');
     const now = Date.now();
 
-    // Use cache if less than 5 minutes old
-    if (cachedUser && cacheTime && (now - cacheTime < 5 * 60 * 1000)) {
+    // Use cache if less than 5 minutes old AND not force refresh
+    if (!forceRefresh && cachedUser && cacheTime && (now - cacheTime < 5 * 60 * 1000)) {
         return JSON.parse(cachedUser);
     } else {
         // Fetch fresh and cache it
@@ -256,7 +256,7 @@ function checkAndShowVerifyPopup(user) {
 
 // 🔥 MAIN INIT - FIXED WITH CARD HIDE
 document.addEventListener("DOMContentLoaded", async () => {
-    // console.log("🔥 Dashboard JS V7.2 DOM Loaded");
+    // console.log("🔥 Dashboard JS V7.3 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -277,7 +277,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     try {
-        const user = await getCachedUser();
+        // 🔥 FIX: Check if coming from upgrade - clear cache first
+        const justUpgraded = document.referrer.includes('subscription.html');
+
+        if (justUpgraded) {
+            console.log('🔥 Coming from upgrade - clearing cache');
+            localStorage.removeItem('user');
+            localStorage.removeItem('userCacheTime');
+            sessionStorage.removeItem('upgradeFlow');
+        }
+
+        const user = await getCachedUser(justUpgraded);
         console.log("🔥 User Verified:", user.isVerified, "| ProfileCompleted:", user.profileCompleted);
 
         const userId = user._id;
@@ -714,7 +724,7 @@ function updateFilterUI(){
     });
 }
 
-/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V7.2 ================= */
+/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V7.3 ================= */
 
 function initDashboard(){
     const tbody = document.getElementById("ordersTableBody");
@@ -805,7 +815,7 @@ function initDashboard(){
         const btn = tr.querySelector("button");
         btn.onclick = () => {
             if(planLocked){
-                // 🔥 FIX: Upgrade flow flag set karo - sidha plans dikhenge
+                // 🔥 FIX: Upgrade flow flag set karo
                 console.log('🔥 Upgrade clicked for platform:', o.platform);
                 sessionStorage.setItem('upgradeFlow', 'true');
                 window.location.href = 'subscription.html?upgrade=true';
@@ -1368,6 +1378,13 @@ async function saveProfile() {
     }
 }
 
+// 🔥 UPGRADE FLOW FUNCTION
+function goToUpgrade() {
+    console.log('🔥 Upgrade clicked');
+    sessionStorage.setItem('upgradeFlow', 'true');
+    window.location.href = 'subscription.html?upgrade=true';
+}
+
 // 🔥 GLOBAL FIX
 window.initDashboard = initDashboard;
 window.acceptOrder = acceptOrder;
@@ -1384,3 +1401,4 @@ window.toggleDarkMode = toggleDarkMode;
 window.logout = logout;
 window.handleMainFilter = handleMainFilter;
 window.handleSubFilter = handleSubFilter;
+window.goToUpgrade = goToUpgrade;

@@ -1,6 +1,6 @@
 /************************************************
  * Vitaran - SUBSCRIPTION PAGE LOGIC V7.3
- * FIX: Auto-detect upgrade route for existing users
+ * FIX: Auto-detect upgrade route + clear cache after payment
  ************************************************/
 
 console.time('PageLoad');
@@ -91,7 +91,7 @@ function showCurrentPlan(user) {
 
     // 🔥 Check if backend sends subscriptions or plans array
     let plansToShow = [];
-    
+
     if (Array.isArray(user.subscriptions) && user.subscriptions.length > 0) {
         // Backend sends subscriptions array - show each separately
         // console.log("🔥 User has multiple subscriptions array:", user.subscriptions);
@@ -100,7 +100,7 @@ function showCurrentPlan(user) {
         // Backend sends plans array - show each separately
         // console.log("🔥 User has multiple plans array:", user.plans);
         plansToShow = user.plans;
-    } else if (user.plan && user.plan !== 'none') {
+    } else if (user.plan && user.plan!== 'none') {
         // Single plan - wrap in array
         plansToShow = [{ plan: user.plan, price: user.planPrice, validity: user.validity, startedOn: user.startedOn, expiresOn: user.expiresOn }];
     }
@@ -108,9 +108,9 @@ function showCurrentPlan(user) {
     // 🔥 BUG 4 FIX: Only show All-in-One if explicitly "all-in-one", never auto-merge
     const isAllInOne = normalized === 'all-in-one';
     const isBoth = normalized === 'both';
-    
+
     let planCardsHTML = '';
-    
+
     plansToShow.forEach(planObj => {
         const planNorm = normalizePlanName(planObj.plan || planObj);
         let planDisplayName = 'Unknown Plan';
@@ -189,11 +189,11 @@ function showCurrentPlan(user) {
 
     container.innerHTML = `
         <img src="/logos/logo.png" class="main-logo" alt="Logo">
-        <div class="auth-title">Your Current Plan${plansToShow.length > 1 ? 's' : ''}</div>
+        <div class="auth-title">Your Current Plan${plansToShow.length > 1? 's' : ''}</div>
 
         <div class="current-plan-display">
             ${planCardsHTML}
-            
+
             <div class="plan-actions" style="display: flex; gap: 10px; margin-top: 20px;">
                 <button class="subscribe-btn" onclick="window.location.href='dashboard.html'">Go to Dashboard</button>
                 <button class="upgrade-btn" onclick="upgradePlan()">Upgrade Plan</button>
@@ -266,7 +266,7 @@ function setQuick(i) {
 async function buyPlan(plan, amount){
   try{
     console.log("🔥 buyPlan called with plan:", plan, "| amount:", amount);
-    
+
     const token = localStorage.getItem("token");
     if(!token){
       alert("Please login first.");
@@ -286,7 +286,7 @@ async function buyPlan(plan, amount){
     }
 
     const orderData = await orderRes.json();
-    if(orderData.status !== "ok"){
+    if(orderData.status!== "ok"){
       alert("Order creation failed: " + orderData.message);
       return;
     }
@@ -303,13 +303,13 @@ async function buyPlan(plan, amount){
       handler: async function () {
         // 🔥 FIX: Auto-detect if user has existing plan
         const user = await getCachedUser();
-        const hasExistingPlan = user.plan && user.plan !== 'none';
+        const hasExistingPlan = user.plan && user.plan!== 'none';
         const isUpgrade = localStorage.getItem("allowUpgrade") === 'true' || hasExistingPlan;
-        
-        const endpoint = isUpgrade ? "/api/subscription/upgrade" : "/api/subscription/save";
-        
+
+        const endpoint = isUpgrade? "/api/subscription/upgrade" : "/api/subscription/save";
+
         console.log("🔥 Sending to backend - endpoint:", endpoint, "| plan:", plan, "| hasExistingPlan:", hasExistingPlan);
-        
+
         const saveRes = await fetch(endpoint, {
           method:"POST",
           headers:{ "Content-Type":"application/json" },
@@ -319,10 +319,14 @@ async function buyPlan(plan, amount){
         const saveData = await saveRes.json();
         if(saveData.success){
           console.log("🔥 Plan saved successfully:", saveData);
+          // 🔥 FIX: Clear ALL cache after upgrade
           localStorage.removeItem("allowUpgrade");
           localStorage.removeItem("upgradeTarget");
           localStorage.removeItem("user");
           localStorage.removeItem("userCacheTime");
+          localStorage.removeItem("userId");
+          sessionStorage.removeItem("upgradeFlow");
+          console.log("🔥 Cache cleared - redirecting to dashboard");
           window.location.replace("dashboard.html");
         } else {
           alert("Plan save failed: " + saveData.error);
@@ -351,9 +355,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // 🔥 FIX: Check upgrade flow from dashboard
         const urlParams = new URLSearchParams(window.location.search);
-        const isUpgradeFlow = urlParams.get('upgrade') === 'true' || 
+        const isUpgradeFlow = urlParams.get('upgrade') === 'true' ||
                               sessionStorage.getItem('upgradeFlow') === 'true';
-        
+
         console.log('🔥 Upgrade flow detected:', isUpgradeFlow);
 
         const user = await getCachedUser();
@@ -361,13 +365,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const allowUpgrade = localStorage.getItem("allowUpgrade");
 
-        if (allowUpgrade !== 'true') {
+        if (allowUpgrade!== 'true') {
             localStorage.removeItem("upgradeTarget");
             localStorage.removeItem("allowUpgrade");
         }
 
         // 🔥 FIX: Upgrade flow mein current plan skip karo
-        if (user.plan && user.plan !== 'none' && allowUpgrade !== 'true' && !isUpgradeFlow) {
+        if (user.plan && user.plan!== 'none' && allowUpgrade!== 'true' &&!isUpgradeFlow) {
             document.body.style.display = "block";
             showCurrentPlan(user);
             return;
@@ -394,7 +398,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         } else {
             showEcom();
         }
-        
+
     } catch (error) {
         console.error('Subscription page error:', error);
         document.body.innerHTML = `
