@@ -273,7 +273,19 @@ app.post("/api/subscription/save", async (req, res) => {
     user.planActivatedAt = new Date();
     await user.save();
 
-    res.json({ success: true, plan: plan });
+    // 🔥 FIX: Return updated user object with plan details
+    res.json({ 
+      success: true, 
+      plan: plan,
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        plan: user.plan,
+        planActivatedAt: user.planActivatedAt,
+        createdAt: user.createdAt
+      }
+    });
 
   } catch (err) {
     console.log("Save plan error:", err);
@@ -344,7 +356,20 @@ app.post("/api/subscription/upgrade", async (req, res) => {
     await user.save();
 
     console.log("🔥 ✅ FINAL PLAN SAVED:", finalPlan);
-    res.json({ success: true, plan: finalPlan, newPlan: finalPlan });
+    // 🔥 FIX: Return updated user object with plan details
+    res.json({ 
+      success: true, 
+      plan: finalPlan, 
+      newPlan: finalPlan,
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        plan: user.plan,
+        planActivatedAt: user.planActivatedAt,
+        createdAt: user.createdAt
+      }
+    });
 
   } catch (err) {
     console.log("Upgrade plan error:", err);

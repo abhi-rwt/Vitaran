@@ -795,20 +795,8 @@ function initDashboard(){
         const btn = tr.querySelector("button");
         btn.onclick = () => {
             if(planLocked){
-                let category = getUpgradeCategory(o.platform);
-                console.log("🔥 Platform:", o.platform, "| Final Category:", category);
-
-                let targetTab = 'ecom';
-                if(['Swiggy','Zomato'].includes(o.platform)) targetTab = 'food';
-                else if(['Zepto','Instamart','Blinkit'].includes(o.platform)) targetTab = 'grocery';
-                else if(['Amazon','Flipkart','Meesho','Myntra'].includes(o.platform)) targetTab = 'ecom';
-
-                showToast(`Upgrade to ${category} plan`);
-                localStorage.setItem("allowUpgrade", "true");
-                localStorage.setItem("upgradeTarget", targetTab);
-                setTimeout(()=>{
-                    window.location.href = `subscription.html?plan=${category}&tab=${targetTab}`;
-                }, 800);
+                // 🔥 FIX: Simple redirect to subscription.html
+                window.location.href = 'subscription.html';
                 return;
             }
             if(profitLocked){
