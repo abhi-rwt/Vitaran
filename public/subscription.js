@@ -1,6 +1,6 @@
 /************************************************
- * Vitaran - SUBSCRIPTION PAGE LOGIC V7.3
- * FIX: Auto-detect upgrade route + clear cache after payment
+ * Vitaran - SUBSCRIPTION PAGE LOGIC V7.4
+ * FIX: Force refresh user data after upgrade
  ************************************************/
 
 console.time('PageLoad');
@@ -9,16 +9,18 @@ console.time('PageLoad');
    CACHED USER FETCH - Performance Optimization
 ========================================= */
 
-async function getCachedUser() {
+async function getCachedUser(forceRefresh = false) {
     const cachedUser = localStorage.getItem('user');
     const cacheTime = localStorage.getItem('userCacheTime');
     const now = Date.now();
 
-    // Use cache if less than 5 minutes old
-    if (cachedUser && cacheTime && (now - cacheTime < 5 * 60 * 1000)) {
+    // Use cache if less than 5 minutes old AND not force refresh
+    if (!forceRefresh && cachedUser && cacheTime && (now - cacheTime < 5 * 60 * 1000)) {
+        console.log('🔥 Using cached user:', JSON.parse(cachedUser).plan);
         return JSON.parse(cachedUser);
     } else {
         // Fetch fresh and cache it
+        console.log('🔥 Fetching fresh user from API, forceRefresh:', forceRefresh);
         const token = localStorage.getItem("token");
         if (!token) throw new Error('No token');
 
@@ -35,6 +37,7 @@ async function getCachedUser() {
 
         localStorage.setItem('user', JSON.stringify(user));
         localStorage.setItem('userCacheTime', now);
+        console.log('🔥 Fresh user cached:', user.plan);
 
         return user;
     }
@@ -319,14 +322,12 @@ async function buyPlan(plan, amount){
         const saveData = await saveRes.json();
         if(saveData.success){
           console.log("🔥 Plan saved successfully:", saveData);
-          // 🔥 FIX: Clear ALL cache after upgrade
-          localStorage.removeItem("allowUpgrade");
-          localStorage.removeItem("upgradeTarget");
-          localStorage.removeItem("user");
-          localStorage.removeItem("userCacheTime");
-          localStorage.removeItem("userId");
-          sessionStorage.removeItem("upgradeFlow");
-          console.log("🔥 Cache cleared - redirecting to dashboard");
+          // 🔥 NUCLEAR FIX: Clear ALL cache + set force refresh flag
+          localStorage.clear();
+          sessionStorage.clear();
+          sessionStorage.setItem('forceRefresh', 'true');
+          sessionStorage.setItem('newPlan', saveData.user?.plan || plan);
+          console.log("🔥 Cache cleared - redirecting with new plan:", saveData.user?.plan || plan);
           window.location.replace("dashboard.html");
         } else {
           alert("Plan save failed: " + saveData.error);
@@ -353,14 +354,20 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        // 🔥 FIX: Check upgrade flow from dashboard
+        // 🔥 FIX: Check upgrade flow from dashboard + force refresh flag
         const urlParams = new URLSearchParams(window.location.search);
         const isUpgradeFlow = urlParams.get('upgrade') === 'true' ||
                               sessionStorage.getItem('upgradeFlow') === 'true';
+        const forceRefresh = sessionStorage.getItem('forceRefresh') === 'true';
 
-        console.log('🔥 Upgrade flow detected:', isUpgradeFlow);
+        console.log('🔥 Upgrade flow detected:', isUpgradeFlow, '| Force refresh:', forceRefresh);
 
-        const user = await getCachedUser();
+        // Clear force refresh flag
+        if (forceRefresh) {
+            sessionStorage.removeItem('forceRefresh');
+        }
+
+        const user = await getCachedUser(forceRefresh);
         console.log('API Response:', { user });
 
         const allowUpgrade = localStorage.getItem("allowUpgrade");

@@ -1,12 +1,12 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V7.3
- * FIX: Clear cache after upgrade + force fresh user data
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V7.4
+ * FIX: Force refresh after upgrade + sessionStorage flag
  ************************************************/
 
 console.time('PageLoad');
 
 // Remove console.logs for production
-// console.log("🔥🔥🔥 JS FILE V7.3 LOADED 🔥🔥🔥");
+// console.log("🔥🔥🔥 JS FILE V7.4 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -64,9 +64,11 @@ async function getCachedUser(forceRefresh = false) {
 
     // Use cache if less than 5 minutes old AND not force refresh
     if (!forceRefresh && cachedUser && cacheTime && (now - cacheTime < 5 * 60 * 1000)) {
+        console.log('🔥 Using cached user:', JSON.parse(cachedUser).plan);
         return JSON.parse(cachedUser);
     } else {
         // Fetch fresh and cache it
+        console.log('🔥 Fetching fresh user from API, forceRefresh:', forceRefresh);
         const token = localStorage.getItem("token");
         if (!token) throw new Error('No token');
 
@@ -83,6 +85,7 @@ async function getCachedUser(forceRefresh = false) {
 
         localStorage.setItem('user', JSON.stringify(user));
         localStorage.setItem('userCacheTime', now);
+        console.log('🔥 Fresh user cached:', user.plan);
 
         return user;
     }
@@ -254,9 +257,9 @@ function checkAndShowVerifyPopup(user) {
     }
 }
 
-// 🔥 MAIN INIT - FIXED WITH CARD HIDE
+// 🔥 MAIN INIT - FIXED WITH FORCE REFRESH
 document.addEventListener("DOMContentLoaded", async () => {
-    // console.log("🔥 Dashboard JS V7.3 DOM Loaded");
+    // console.log("🔥 Dashboard JS V7.4 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -277,18 +280,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     try {
-        // 🔥 FIX: Check if coming from upgrade - clear cache first
-        const justUpgraded = document.referrer.includes('subscription.html');
+        // 🔥 FIX: Check force refresh flag from subscription
+        const forceRefresh = sessionStorage.getItem('forceRefresh') === 'true';
+        const newPlan = sessionStorage.getItem('newPlan');
 
-        if (justUpgraded) {
-            console.log('🔥 Coming from upgrade - clearing cache');
-            localStorage.removeItem('user');
-            localStorage.removeItem('userCacheTime');
-            sessionStorage.removeItem('upgradeFlow');
+        if (forceRefresh) {
+            console.log('🔥 Force refresh detected from upgrade - New plan:', newPlan);
+            sessionStorage.removeItem('forceRefresh');
+            sessionStorage.removeItem('newPlan');
         }
 
-        const user = await getCachedUser(justUpgraded);
-        console.log("🔥 User Verified:", user.isVerified, "| ProfileCompleted:", user.profileCompleted);
+        const user = await getCachedUser(forceRefresh);
+        console.log("🔥 User Verified:", user.isVerified, "| ProfileCompleted:", user.profileCompleted, "| Plan:", user.plan);
 
         const userId = user._id;
         localStorage.setItem('userId', userId);
@@ -724,7 +727,7 @@ function updateFilterUI(){
     });
 }
 
-/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V7.3 ================= */
+/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V7.4 ================= */
 
 function initDashboard(){
     const tbody = document.getElementById("ordersTableBody");
@@ -995,6 +998,41 @@ function openCamera(){
 }
 
 /* ================= VERIFY SYSTEM ================= */
+
+function initVerificationUI(){
+    const dpUpload = document.getElementById("dpUpload");
+    const photoInput = document.getElementById("profilePhoto");
+    const previewImg = document.getElementById("preview");
+    const verifyBtn = document.getElementById("verifyBtn");
+
+    if(dpUpload && photoInput){
+        dpUpload.onclick = () => photoInput.click();
+
+        photoInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if(file){
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    previewImg.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+    }
+
+    if(verifyBtn){
+        verifyBtn.onclick = verifyUser;
+    }
+
+    const idTypeSelect = document.getElementById("idType");
+    const idNumberInput = document.getElementById("idNumber");
+
+    if(idTypeSelect && idNumberInput){
+        idTypeSelect.onchange = () => {
+            const type = idTypeSelect.value;
+
+            if(type === 'Aadhar' || type === 'Aadhaar Card' || type === 'aadhaar'){
+                idNumberInput.type = 'text';/* ================= VERIFY SYSTEM ================= */
 
 function initVerificationUI(){
     const dpUpload = document.getElementById("dpUpload");
