@@ -101,12 +101,13 @@ function logout(){
     window.location.href="login.html";
 }
 
-// DAYS LEFT CALCULATE KARO
+// 🔥 FIX: DAYS LEFT CALCULATE KARO - +1 day for today
 function getDaysRemaining(endDate) {
+    if (!endDate) return 0;
     const now = new Date();
     const end = new Date(endDate);
     // Time reset karo dono ka - sirf date compare ho
-    now.setHours(0, 0, 0, 0);
+    now.setHours(0, 0);
     end.setHours(0, 0, 0, 0);
     const diffTime = end - now;
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
@@ -152,7 +153,7 @@ const PLAN_PRICES = {
     }
 };
 
-// 🔥 Plan Data - Features - ALAG-ALAG PLANS KE LIYE
+// 🔥 Plan Data - Features
 const PLAN_DATA = {
     'e-commerce': {
         name: 'E-Commerce Plan',
@@ -277,7 +278,7 @@ function getPlanInfo(planName, userApiData = null) {
     const planDetails = PLAN_DATA[basePlanKey];
 
     return {
-     ...planDetails,
+    ...planDetails,
         validityDays,
         displayValidity,
         price: `₹${price}`,
@@ -291,7 +292,7 @@ function goToUpgrade() {
     window.location.href = 'subscription.html';
 }
 
-// 🔥 CREATE PLAN CARD - ALAG DATA HAR CARD KE LIYE
+// 🔥 CREATE PLAN CARD - ALAG DATA HAR CARD KE LIYE + CORRECT PRICES
 function createPlanCard(plan, price, validity, startDate, endDate) {
     const planInfo = getPlanInfo(plan, { planPrice: price });
     if(!planInfo) {
@@ -305,19 +306,21 @@ function createPlanCard(plan, price, validity, startDate, endDate) {
 
     const start = startDate? new Date(startDate).toLocaleDateString('en-IN') : 'N/A';
     const end = endDate? new Date(endDate).toLocaleDateString('en-IN') : 'N/A';
-    const displayPrice = price || planInfo.price.replace('₹', '') || 'N/A';
     const displayValidity = validity || planInfo.displayValidity || 'N/A';
 
     const endDateObj = endDate? new Date(endDate) : null;
     const daysLeft = endDateObj? getDaysRemaining(endDateObj) : 'N/A';
 
-    // 🔥 FIX: Split food-ecommerce & grocery-ecommerce into 2 cards with DIFFERENT data
+    // 🔥 FIX: Split food-ecommerce & grocery-ecommerce into 2 cards with CORRECT individual prices
     if (planInfo.basePlanKey === 'food-ecommerce') {
         let cardsHTML = '';
 
-        // Food Card - Half price, only food features
+        // Get duration for price lookup
+        const duration = planInfo.duration || 1;
+
+        // Food Card - Use actual food plan price
+        const foodPrice = PLAN_PRICES['quick-commerce-food'][duration + 'm'] || 149;
         const foodInfo = PLAN_DATA['quick-commerce-food'];
-        const foodPrice = Math.floor(parseInt(displayPrice) * 0.5);
         cardsHTML += `
             <div class="current-plan-card">
                 <div class="plan-header">
@@ -340,9 +343,9 @@ function createPlanCard(plan, price, validity, startDate, endDate) {
             </div>
         `;
 
-        // E-Commerce Card - Half price, only ecom features
+        // E-Commerce Card - Use actual ecom plan price
+        const ecomPrice = PLAN_PRICES['e-commerce'][duration + 'm'] || 199;
         const ecomInfo = PLAN_DATA['e-commerce'];
-        const ecomPrice = Math.floor(parseInt(displayPrice) * 0.5);
         cardsHTML += `
             <div class="current-plan-card">
                 <div class="plan-header">
@@ -368,10 +371,11 @@ function createPlanCard(plan, price, validity, startDate, endDate) {
     }
     else if (planInfo.basePlanKey === 'grocery-ecommerce') {
         let cardsHTML = '';
+        const duration = planInfo.duration || 1;
 
-        // Grocery Card - Half price, only grocery features
+        // Grocery Card - Use actual grocery plan price
+        const groceryPrice = PLAN_PRICES['quick-commerce-grocery'][duration + 'm'] || 149;
         const groceryInfo = PLAN_DATA['quick-commerce-grocery'];
-        const groceryPrice = Math.floor(parseInt(displayPrice) * 0.5);
         cardsHTML += `
             <div class="current-plan-card">
                 <div class="plan-header">
@@ -394,9 +398,9 @@ function createPlanCard(plan, price, validity, startDate, endDate) {
             </div>
         `;
 
-        // E-Commerce Card - Half price, only ecom features
+        // E-Commerce Card - Use actual ecom plan price
+        const ecomPrice = PLAN_PRICES['e-commerce'][duration + 'm'] || 199;
         const ecomInfo = PLAN_DATA['e-commerce'];
-        const ecomPrice = Math.floor(parseInt(displayPrice) * 0.5);
         cardsHTML += `
             <div class="current-plan-card">
                 <div class="plan-header">
@@ -422,6 +426,7 @@ function createPlanCard(plan, price, validity, startDate, endDate) {
     }
 
     // Normal single card for other plans
+    const displayPrice = price || planInfo.price.replace('₹', '') || 'N/A';
     return `
         <div class="current-plan-card">
             <div class="plan-header">
@@ -513,16 +518,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         } else if (user.plan && user.plan!== 'none') {
             // Single plan - calculate dates from planActivatedAt
             const planInfo = getPlanInfo(user.plan, { planPrice: user.planPrice });
-            let startDate = user.planActivatedAt;
+            let startDate = user.planActivatedAt || user.createdAt; // 🔥 FIX: Fallback to createdAt
             let endDate = null;
 
             if (startDate) {
                 const start = new Date(startDate);
-                endDate = new Date(start.getTime() + (planInfo.validityDays * 24 * 60 * 1000));
-            } else if (user.createdAt) {
-                // Fallback to createdAt if planActivatedAt still null
-                startDate = user.createdAt;
-                const start = new Date(startDate);
+                // 🔥 FIX: Add validityDays to start date
                 endDate = new Date(start.getTime() + (planInfo.validityDays * 24 * 60 * 60 * 1000));
             }
 
