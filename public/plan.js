@@ -158,7 +158,7 @@ function getPlanInfo(planName, userApiData = null) {
     const planDetails = PLAN_DATA[basePlanKey];
 
     return {
-      ...planDetails,
+     ...planDetails,
         validityDays,
         displayValidity,
         price: `₹${price}`,
@@ -305,8 +305,8 @@ function goToUpgrade() {
     window.location.href = 'subscription.html';
 }
 
-// CREATE PLAN CARD - Separate for each subscription
-function createPlanCard(plan, price, validity, startDate, endDate) {
+// 🔥 CREATE PLAN CARD - Separate for each subscription
+function createPlanCard(plan, price, validity, startDate, endDate, splitPlans = false) {
     const planInfo = getPlanInfo(plan, { planPrice: price });
     if(!planInfo) {
         return `
@@ -325,6 +325,98 @@ function createPlanCard(plan, price, validity, startDate, endDate) {
     const endDateObj = endDate? new Date(endDate) : null;
     const daysLeft = endDateObj? getDaysRemaining(endDateObj) : 'N/A';
 
+    // 🔥 FIX: Split food-ecommerce & grocery-ecommerce into 2 cards
+    if (splitPlans && (planInfo.name === 'Food + E-Commerce Plan' || planInfo.name === 'Grocery + E-Commerce Plan')) {
+        let cardsHTML = '';
+        const planNorm = normalizePlanName(plan);
+
+        if (planNorm === 'food-ecommerce') {
+            // Food Card
+            const foodInfo = PLAN_DATA['quick-commerce-food'];
+            cardsHTML += `
+                <div class="current-plan-card">
+                    <div class="plan-header">
+                        <h2>Food Delivery Plan</h2>
+                        <div class="plan-price">₹${Math.floor(displayPrice * 0.5)}</div>
+                    </div>
+                    <div class="plan-details">
+                        <div class="detail-row"><span>Validity:</span><strong>${displayValidity}</strong></div>
+                        <div class="detail-row"><span>Started:</span><strong>${start}</strong></div>
+                        <div class="detail-row"><span>Expires:</span><strong>${end}</strong></div>
+                        <div class="detail-row"><span>Days Left:</span><strong style="color: ${typeof daysLeft === 'number' && daysLeft < 7? '#ff3d00' : '#00aa00'}">${daysLeft} days</strong></div>
+                    </div>
+                    <div class="plan-features">
+                        <h3>Features</h3>
+                        <ul>${foodInfo.features.map(f => `<li>${f}</li>`).join('')}</ul>
+                    </div>
+                </div>
+            `;
+            // E-Commerce Card
+            const ecomInfo = PLAN_DATA['e-commerce'];
+            cardsHTML += `
+                <div class="current-plan-card">
+                    <div class="plan-header">
+                        <h2>E-Commerce Plan</h2>
+                        <div class="plan-price">₹${Math.floor(displayPrice * 0.5)}</div>
+                    </div>
+                    <div class="plan-details">
+                        <div class="detail-row"><span>Validity:</span><strong>${displayValidity}</strong></div>
+                        <div class="detail-row"><span>Started:</span><strong>${start}</strong></div>
+                        <div class="detail-row"><span>Expires:</span><strong>${end}</strong></div>
+                        <div class="detail-row"><span>Days Left:</span><strong style="color: ${typeof daysLeft === 'number' && daysLeft < 7? '#ff3d00' : '#00aa00'}">${daysLeft} days</strong></div>
+                    </div>
+                    <div class="plan-features">
+                        <h3>Features</h3>
+                        <ul>${ecomInfo.features.map(f => `<li>${f}</li>`).join('')}</ul>
+                    </div>
+                </div>
+            `;
+        } else if (planNorm === 'grocery-ecommerce') {
+            // Grocery Card
+            const groceryInfo = PLAN_DATA['quick-commerce-grocery'];
+            cardsHTML += `
+                <div class="current-plan-card">
+                    <div class="plan-header">
+                        <h2>Grocery Delivery Plan</h2>
+                        <div class="plan-price">₹${Math.floor(displayPrice * 0.5)}</div>
+                    </div>
+                    <div class="plan-details">
+                        <div class="detail-row"><span>Validity:</span><strong>${displayValidity}</strong></div>
+                        <div class="detail-row"><span>Started:</span><strong>${start}</strong></div>
+                        <div class="detail-row"><span>Expires:</span><strong>${end}</strong></div>
+                        <div class="detail-row"><span>Days Left:</span><strong style="color: ${typeof daysLeft === 'number' && daysLeft < 7? '#ff3d00' : '#00aa00'}">${daysLeft} days</strong></div>
+                    </div>
+                    <div class="plan-features">
+                        <h3>Features</h3>
+                        <ul>${groceryInfo.features.map(f => `<li>${f}</li>`).join('')}</ul>
+                    </div>
+                </div>
+            `;
+            // E-Commerce Card
+            const ecomInfo = PLAN_DATA['e-commerce'];
+            cardsHTML += `
+                <div class="current-plan-card">
+                    <div class="plan-header">
+                        <h2>E-Commerce Plan</h2>
+                        <div class="plan-price">₹${Math.floor(displayPrice * 0.5)}</div>
+                    </div>
+                    <div class="plan-details">
+                        <div class="detail-row"><span>Validity:</span><strong>${displayValidity}</strong></div>
+                        <div class="detail-row"><span>Started:</span><strong>${start}</strong></div>
+                        <div class="detail-row"><span>Expires:</span><strong>${end}</strong></div>
+                        <div class="detail-row"><span>Days Left:</span><strong style="color: ${typeof daysLeft === 'number' && daysLeft < 7? '#ff3d00' : '#00aa00'}">${daysLeft} days</strong></div>
+                    </div>
+                    <div class="plan-features">
+                        <h3>Features</h3>
+                        <ul>${ecomInfo.features.map(f => `<li>${f}</li>`).join('')}</ul>
+                    </div>
+                </div>
+            `;
+        }
+        return cardsHTML;
+    }
+
+    // Normal single card
     return `
         <div class="current-plan-card">
             <div class="plan-header">
@@ -410,7 +502,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         // Check if user has subscriptions array - show separate cards
         if (user.subscriptions && user.subscriptions.length > 0) {
             user.subscriptions.forEach(sub => {
-                const card = createPlanCard(sub.plan, sub.price, sub.validity, sub.startedOn, sub.expiresOn);
+                const card = createPlanCard(sub.plan, sub.price, sub.validity, sub.startedOn, sub.expiresOn, true);
                 plansContainer.innerHTML += card;
             });
         } else if (user.plan && user.plan!== 'none') {
@@ -429,7 +521,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 endDate = new Date(start.getTime() + (planInfo.validityDays * 24 * 60 * 60 * 1000));
             }
 
-            const card = createPlanCard(user.plan, user.planPrice, user.validity, startDate, endDate);
+            const card = createPlanCard(user.plan, user.planPrice, user.validity, startDate, endDate, true);
             plansContainer.innerHTML += card;
         } else {
             // No plan
