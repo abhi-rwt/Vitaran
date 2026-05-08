@@ -28,7 +28,7 @@ app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "login.html"));
 });
 
-/* =========================== RESET USERS (TEMP) =========================== */
+/* =========================== RESET USERS (TEMP) ===========================
 app.get("/reset-users", async (req,res)=>{
     try{
         await User.deleteMany({});
@@ -38,7 +38,7 @@ app.get("/reset-users", async (req,res)=>{
         res.send("Error ❌");
     }
 });
-/* ========================================================================= */
+========================================================================= */
 
 /* ===================== MONGODB CONNECTION ===================== */
 const mongoUri = process.env.MONGO_URI;
