@@ -276,6 +276,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         currentUserId = userId;
 
         currentPlan = user.plan;
+        console.log('🔥 Dashboard - User plan from API:', user.plan);
         updatePlanBadge(user.plan);
 
         // 🔥 FIX: Agar verified hai toh card hamesha hide kar do

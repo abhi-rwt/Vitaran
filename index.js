@@ -260,6 +260,9 @@ app.post("/api/auth/complete-profile", async (req, res) => {
 app.post("/api/subscription/save", async (req, res) => {
   try {
     const { token, plan } = req.body;
+    // 🔥 FIX: Log what plan is received
+    console.log("🔥 /api/subscription/save - Plan received:", plan);
+    
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(decoded.id);
 
@@ -269,10 +272,14 @@ app.post("/api/subscription/save", async (req, res) => {
       return res.json({ success: false, error: "Use upgrade route for existing users" });
     }
 
+    // 🔥 FIX: Direct save, no defaults
     user.plan = plan;
+    console.log("🔥 Plan being saved to DB:", user.plan);
     user.planActivatedAt = new Date();
     await user.save();
 
+    console.log("🔥 Plan saved to DB successfully:", user.plan);
+    
     // 🔥 FIX: Return updated user object with plan details
     res.json({ 
       success: true, 
@@ -355,7 +362,7 @@ app.post("/api/subscription/upgrade", async (req, res) => {
     user.planActivatedAt = new Date();
     await user.save();
 
-    console.log("🔥 ✅ FINAL PLAN SAVED:", finalPlan);
+    console.log("🔥 ✅ FINAL PLAN SAVED TO DB:", finalPlan);
     // 🔥 FIX: Return updated user object with plan details
     res.json({ 
       success: true, 

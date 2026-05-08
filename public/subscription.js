@@ -265,6 +265,9 @@ function setQuick(i) {
 
 async function buyPlan(plan, amount){
   try{
+    // 🔥 FIX: Log plan being sent
+    console.log("🔥 buyPlan called with plan:", plan, "| amount:", amount);
+    
     const token = localStorage.getItem("token");
     if(!token){
       alert("Please login first.");
@@ -302,6 +305,9 @@ async function buyPlan(plan, amount){
         const isUpgrade = localStorage.getItem("allowUpgrade");
         const endpoint = isUpgrade ? "/api/subscription/upgrade" : "/api/subscription/save";
         
+        // 🔥 FIX: Log what's being sent to backend
+        console.log("🔥 Sending to backend - endpoint:", endpoint, "| plan:", plan);
+        
         const saveRes = await fetch(endpoint, {
           method:"POST",
           headers:{ "Content-Type":"application/json" },
@@ -310,8 +316,12 @@ async function buyPlan(plan, amount){
 
         const saveData = await saveRes.json();
         if(saveData.success){
+          console.log("🔥 Plan saved successfully:", saveData);
           localStorage.removeItem("allowUpgrade");
           localStorage.removeItem("upgradeTarget");
+          // 🔥 FIX: Clear cached user data so dashboard fetches fresh data
+          localStorage.removeItem("user");
+          localStorage.removeItem("userCacheTime");
           window.location.replace("dashboard.html");
         } else {
           alert("Plan save failed: " + saveData.error);
