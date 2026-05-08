@@ -1,6 +1,6 @@
 /************************************************
- * Vitaran - SUBSCRIPTION PAGE LOGIC V7.4
- * FIX: Force refresh user data after upgrade
+ * Vitaran - SUBSCRIPTION PAGE LOGIC V7.5
+ * FIX: Preserve token after upgrade, clear only user cache
  ************************************************/
 
 console.time('PageLoad');
@@ -322,12 +322,16 @@ async function buyPlan(plan, amount){
         const saveData = await saveRes.json();
         if(saveData.success){
           console.log("🔥 Plan saved successfully:", saveData);
-          // 🔥 NUCLEAR FIX: Clear ALL cache + set force refresh flag
-          localStorage.clear();
-          sessionStorage.clear();
+          // 🔥 FIX: Clear ONLY user cache, preserve token
+          localStorage.removeItem("allowUpgrade");
+          localStorage.removeItem("upgradeTarget");
+          localStorage.removeItem("user");
+          localStorage.removeItem("userCacheTime");
+          localStorage.removeItem("userId");
+          // Don't clear token: localStorage.getItem("token") stays
           sessionStorage.setItem('forceRefresh', 'true');
           sessionStorage.setItem('newPlan', saveData.user?.plan || plan);
-          console.log("🔥 Cache cleared - redirecting with new plan:", saveData.user?.plan || plan);
+          console.log("🔥 User cache cleared, token preserved - redirecting with new plan:", saveData.user?.plan || plan);
           window.location.replace("dashboard.html");
         } else {
           alert("Plan save failed: " + saveData.error);
