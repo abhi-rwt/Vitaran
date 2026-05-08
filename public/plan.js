@@ -37,7 +37,7 @@ async function getCachedUser() {
 }
 
 /* =========================================
-   NORMALIZE PLAN NAME - Strip duration + standardize format
+   🔥 NORMALIZE PLAN NAME - Strip duration + standardize format
 ========================================= */
 
 function normalizePlanName(planName) {
@@ -48,7 +48,18 @@ function normalizePlanName(planName) {
     // Remove duration patterns: "1 Month", "3 Months", "1 Year" etc
     p = p.replace(/\d+\s*(months?|years?)/gi, '').trim();
 
-    // Handle variations of Food + Grocery / Both - ONLY if explicitly "both"
+    // 🔥 FIX: Handle Food/Grocery E-commerce combinations FIRST
+    if (p.includes('food') && p.includes('e-commerce')) {
+        return 'food-ecommerce';
+    }
+    if (p.includes('grocery') && p.includes('e-commerce')) {
+        return 'grocery-ecommerce';
+    }
+
+    // Handle variations of Food + Grocery / Both
+    if (p.includes('food') && p.includes('grocery')) {
+        return 'both';
+    }
     if (p === 'both' || p === 'quick commerce' || p === 'food + grocery') {
         return 'both';
     }
@@ -58,6 +69,7 @@ function normalizePlanName(planName) {
     if (p === 'e-commerce' || p === 'ecommerce') return 'e-commerce';
     if (p === 'food') return 'quick-commerce-food';
     if (p === 'grocery') return 'quick-commerce-grocery';
+    if (p === 'both') return 'both';
 
     return null;
 }
@@ -131,6 +143,7 @@ function getPlanInfo(planName, userApiData = null) {
     const basePlanKey = normalizePlanName(planName);
 
     if(!basePlanKey ||!PLAN_PRICES[basePlanKey]) {
+        console.log("🔥 Plan not found in PLAN_PRICES:", basePlanKey, "Original:", planName);
         return null;
     }
 
@@ -145,7 +158,7 @@ function getPlanInfo(planName, userApiData = null) {
     const planDetails = PLAN_DATA[basePlanKey];
 
     return {
-       ...planDetails,
+      ...planDetails,
         validityDays,
         displayValidity,
         price: `₹${price}`,
@@ -168,7 +181,7 @@ function getUserPlans(user) {
     return [];
 }
 
-// SAHI PRICES
+// 🔥 SAHI PRICES - FOOD/GROCERY-ECOMMERCE ADDED
 const PLAN_PRICES = {
     'e-commerce': {
         '1m': 199,
@@ -190,6 +203,16 @@ const PLAN_PRICES = {
         '3m': 599,
         '12m': 1599
     },
+    'food-ecommerce': {
+        '1m': 299,
+        '3m': 749,
+        '12m': 1899
+    },
+    'grocery-ecommerce': {
+        '1m': 299,
+        '3m': 749,
+        '12m': 1899
+    },
     'all-in-one': {
         '1m': 299,
         '3m': 799,
@@ -197,7 +220,7 @@ const PLAN_PRICES = {
     }
 };
 
-// Plan Data - Features
+// 🔥 Plan Data - Features - FOOD/GROCERY-ECOMMERCE ADDED
 const PLAN_DATA = {
     'e-commerce': {
         name: 'E-Commerce Plan',
@@ -237,6 +260,24 @@ const PLAN_DATA = {
             'Zepto Orders',
             'Instamart Orders',
             'Blinkit Orders',
+            'Unlimited Deliveries',
+            'Profitable Order Highlighted'
+        ]
+    },
+    'food-ecommerce': {
+        name: 'Food + E-Commerce Plan',
+        features: [
+            'Swiggy Orders', 'Zomato Orders',
+            'Amazon Orders', 'Flipkart Orders', 'Meesho Orders', 'Myntra Orders',
+            'Unlimited Deliveries',
+            'Profitable Order Highlighted'
+        ]
+    },
+    'grocery-ecommerce': {
+        name: 'Grocery + E-Commerce Plan',
+        features: [
+            'Zepto Orders', 'Instamart Orders', 'Blinkit Orders',
+            'Amazon Orders', 'Flipkart Orders', 'Meesho Orders', 'Myntra Orders',
             'Unlimited Deliveries',
             'Profitable Order Highlighted'
         ]
@@ -350,6 +391,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     try {
         const user = await getCachedUser();
+        console.log("🔥 User plan from API:", user.plan);
 
         // 🔥 FIX: Check for no plan at the start
         if (!user.plan || user.plan === 'none' || user.plan === '') {
