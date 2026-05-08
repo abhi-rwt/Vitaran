@@ -199,6 +199,47 @@
     width: 40%;
 }
 
+/* 🔥 FIX: No Plan Card */
+.no-plan-card {
+    background: #fff;
+    padding: 40px 28px;
+    border-radius: 14px;
+    box-shadow: 0 8px 18px rgba(0,0,0,.04);
+    text-align: center;
+    border: 2px dashed #e0e0e0;
+}
+
+.no-plan-card h2 {
+    font-size: 24px;
+    font-weight: 700;
+    color: #1a1a1a;
+    margin-bottom: 12px;
+}
+
+.no-plan-card p {
+    color: #6b7280;
+    font-size: 16px;
+    margin-bottom: 30px;
+}
+
+.buy-subscription-btn {
+    background: linear-gradient(135deg, #00c6ff, #1e88ff);
+    color: #fff;
+    padding: 14px 32px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0,198,255,0.3);
+    transition: .25s;
+}
+
+.buy-subscription-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(0,198,255,0.4);
+}
+
 @keyframes pulse {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.5; }

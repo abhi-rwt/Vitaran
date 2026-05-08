@@ -351,6 +351,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     try {
         const user = await getCachedUser();
 
+        // 🔥 FIX: Check for no plan at the start
+        if (!user.plan || user.plan === 'none' || user.plan === '') {
+            plansContainer.innerHTML = `
+                <div class="no-plan-card">
+                    <h2>No Active Plan</h2>
+                    <p>You haven't purchased any subscription yet.</p>
+                    <button class="buy-subscription-btn" onclick="window.location.href='subscription.html'">Buy Subscription</button>
+                </div>
+            `;
+            return; // Exit early, don't show plan cards
+        }
+
         plansContainer.innerHTML = '';
 
         // Check if user has subscriptions array - show separate cards
