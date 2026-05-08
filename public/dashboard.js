@@ -1032,41 +1032,6 @@ function initVerificationUI(){
             const type = idTypeSelect.value;
 
             if(type === 'Aadhar' || type === 'Aadhaar Card' || type === 'aadhaar'){
-                idNumberInput.type = 'text';/* ================= VERIFY SYSTEM ================= */
-
-function initVerificationUI(){
-    const dpUpload = document.getElementById("dpUpload");
-    const photoInput = document.getElementById("profilePhoto");
-    const previewImg = document.getElementById("preview");
-    const verifyBtn = document.getElementById("verifyBtn");
-
-    if(dpUpload && photoInput){
-        dpUpload.onclick = () => photoInput.click();
-
-        photoInput.onchange = (e) => {
-            const file = e.target.files[0];
-            if(file){
-                const reader = new FileReader();
-                reader.onload = (ev) => {
-                    previewImg.src = ev.target.result;
-                };
-                reader.readAsDataURL(file);
-            }
-        };
-    }
-
-    if(verifyBtn){
-        verifyBtn.onclick = verifyUser;
-    }
-
-    const idTypeSelect = document.getElementById("idType");
-    const idNumberInput = document.getElementById("idNumber");
-
-    if(idTypeSelect && idNumberInput){
-        idTypeSelect.onchange = () => {
-            const type = idTypeSelect.value;
-
-            if(type === 'Aadhar' || type === 'Aadhaar Card' || type === 'aadhaar'){
                 idNumberInput.type = 'text';
                 idNumberInput.inputMode = 'numeric';
                 idNumberInput.maxLength = 12;
