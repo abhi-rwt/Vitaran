@@ -1,12 +1,12 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V7.1
- * FIX: Hide profile card permanently after verification
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V7.2
+ * FIX: Upgrade flow shows plans directly
  ************************************************/
 
 console.time('PageLoad');
 
 // Remove console.logs for production
-// console.log("🔥🔥🔥 JS FILE V7.1 LOADED 🔥🔥🔥");
+// console.log("🔥🔥🔥 JS FILE V7.2 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -129,15 +129,15 @@ function loadDutyStatus() {
   }
 
   dutyStatus = localStorage.getItem(`dutyStatus_${currentUserId}`) || 'off';
-  
+
   // 🔥 FIX: Set default "On Duty" if user has a plan and no saved status
   const savedDutyStatus = localStorage.getItem(`dutyStatus_${currentUserId}`);
-  if (!savedDutyStatus && currentPlan && currentPlan !== 'none') {
+  if (!savedDutyStatus && currentPlan && currentPlan!== 'none') {
     dutyStatus = 'on';
     localStorage.setItem(`dutyStatus_${currentUserId}`, 'on');
     console.log('🔥 Setting default On Duty for user with plan:', currentPlan);
   }
-  
+
   updateDutyButton();
 }
 
@@ -256,7 +256,7 @@ function checkAndShowVerifyPopup(user) {
 
 // 🔥 MAIN INIT - FIXED WITH CARD HIDE
 document.addEventListener("DOMContentLoaded", async () => {
-    // console.log("🔥 Dashboard JS V7.1 DOM Loaded");
+    // console.log("🔥 Dashboard JS V7.2 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -714,7 +714,7 @@ function updateFilterUI(){
     });
 }
 
-/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V6.8 ================= */
+/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V7.2 ================= */
 
 function initDashboard(){
     const tbody = document.getElementById("ordersTableBody");
@@ -805,8 +805,10 @@ function initDashboard(){
         const btn = tr.querySelector("button");
         btn.onclick = () => {
             if(planLocked){
-                // 🔥 FIX: Simple redirect to subscription.html
-                window.location.href = 'subscription.html';
+                // 🔥 FIX: Upgrade flow flag set karo - sidha plans dikhenge
+                console.log('🔥 Upgrade clicked for platform:', o.platform);
+                sessionStorage.setItem('upgradeFlow', 'true');
+                window.location.href = 'subscription.html?upgrade=true';
                 return;
             }
             if(profitLocked){
@@ -1256,8 +1258,8 @@ function openProfileModal() {
         headers: { "Content-Type":"application/json" },
         body: JSON.stringify({ token: localStorage.getItem("token") })
     })
- .then(res => res.json())
- .then(data => {
+.then(res => res.json())
+.then(data => {
         if (data.success) {
             currentUserData = data.user;
 
@@ -1282,7 +1284,7 @@ function openProfileModal() {
             document.getElementById("profileModal").style.display = "flex";
         }
     })
- .catch(err => console.log("Error loading profile:", err));
+.catch(err => console.log("Error loading profile:", err));
 }
 
 function closeProfileModal() {

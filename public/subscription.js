@@ -1,6 +1,6 @@
 /************************************************
- * Vitaran - SUBSCRIPTION PAGE LOGIC V7.1
- * NUCLEAR FIX: Clear stale data + Force E-Commerce
+ * Vitaran - SUBSCRIPTION PAGE LOGIC V7.2
+ * FIX: Upgrade flow shows plans directly, not N/A screen
  ************************************************/
 
 console.time('PageLoad');
@@ -339,45 +339,49 @@ async function buyPlan(plan, amount){
   }
 }
 
-// 🔥 DOMContentLoaded: Check for active plan and show current plan details
+// 🔥 DOMContentLoaded: Check for active plan and show current plan details - UPGRADE FLOW FIX
 document.addEventListener('DOMContentLoaded', async () => {
     try {
         const token = localStorage.getItem('token');
         if (!token) {
-            // console.log('No token found, redirecting to login');
             window.location.href = '/login.html';
             return;
         }
 
-        // Now safe to call API
+        // 🔥 FIX: Check upgrade flow from dashboard
+        const urlParams = new URLSearchParams(window.location.search);
+        const isUpgradeFlow = urlParams.get('upgrade') === 'true' || 
+                              sessionStorage.getItem('upgradeFlow') === 'true';
+        
+        console.log('🔥 Upgrade flow detected:', isUpgradeFlow);
+
         const user = await getCachedUser();
-        console.log('API Response:', { user }); // Keep for debugging
+        console.log('API Response:', { user });
 
         const allowUpgrade = localStorage.getItem("allowUpgrade");
 
-        // 🔥 NUCLEAR FIX 1: Agar upgrade nahi hai to sab localStorage clear karo
         if (allowUpgrade !== 'true') {
             localStorage.removeItem("upgradeTarget");
             localStorage.removeItem("allowUpgrade");
         }
 
-        if (user.plan && user.plan !== 'none' && allowUpgrade !== 'true') {
-            // console.log("🔥 User has active plan:", user.plan);
-            // 🔥 FIX: Show body when displaying current plan
+        // 🔥 FIX: Upgrade flow mein current plan skip karo
+        if (user.plan && user.plan !== 'none' && allowUpgrade !== 'true' && !isUpgradeFlow) {
             document.body.style.display = "block";
             showCurrentPlan(user);
-            return; // Don't show purchase options
+            return;
         }
 
-        // 🔥 Continue with purchase flow if no active plan or upgrade mode
+        // Upgrade flow - flag clear karo
+        if (isUpgradeFlow) {
+            sessionStorage.removeItem('upgradeFlow');
+            console.log('🔥 Showing plans grid for upgrade');
+        }
+
         document.body.style.display = "block";
 
-        const urlParams = new URLSearchParams(window.location.search);
         const tabParam = urlParams.get('tab');
 
-        // console.log("🔥 FINAL CHECK | Tab:", tabParam, "| Upgrade:", allowUpgrade);
-
-        // 🔥 NUCLEAR FIX 2: Sirf upgrade flow mein Quick Commerce kholo
         if(allowUpgrade === 'true' && tabParam === 'food') {
             showQuick();
             showFood();
@@ -387,7 +391,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         } else if(allowUpgrade === 'true' && tabParam === 'all') {
             showAll();
         } else {
-            // 🔥 HARD DEFAULT: Har halat mein E-Commerce
             showEcom();
         }
         
