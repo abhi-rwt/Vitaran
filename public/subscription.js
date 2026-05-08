@@ -363,6 +363,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (user.plan && user.plan !== 'none' && allowUpgrade !== 'true') {
             // console.log("🔥 User has active plan:", user.plan);
+            // 🔥 FIX: Show body when displaying current plan
+            document.body.style.display = "block";
             showCurrentPlan(user);
             return; // Don't show purchase options
         }

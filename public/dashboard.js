@@ -129,6 +129,15 @@ function loadDutyStatus() {
   }
 
   dutyStatus = localStorage.getItem(`dutyStatus_${currentUserId}`) || 'off';
+  
+  // 🔥 FIX: Set default "On Duty" if user has a plan and no saved status
+  const savedDutyStatus = localStorage.getItem(`dutyStatus_${currentUserId}`);
+  if (!savedDutyStatus && currentPlan && currentPlan !== 'none') {
+    dutyStatus = 'on';
+    localStorage.setItem(`dutyStatus_${currentUserId}`, 'on');
+    console.log('🔥 Setting default On Duty for user with plan:', currentPlan);
+  }
+  
   updateDutyButton();
 }
 
