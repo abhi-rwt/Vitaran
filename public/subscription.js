@@ -1,6 +1,6 @@
 /************************************************
- * Vitaran - SUBSCRIPTION PAGE LOGIC V7.5
- * FIX: Preserve token after upgrade, clear only user cache
+ * Vitaran - SUBSCRIPTION PAGE LOGIC V7.6
+ * FIX: Handle food-ecommerce & grocery-ecommerce plans
  ************************************************/
 
 console.time('PageLoad');
@@ -55,7 +55,18 @@ function normalizePlanName(planName) {
     // Remove duration patterns: "1 Month", "3 Months", "1 Year", "1 Year" etc
     p = p.replace(/\d+\s*(months?|years?)/gi, '').trim();
 
-    // Handle variations of Food + Grocery / Both - ONLY if explicitly "both"
+    // 🔥 FIX: Handle Food/Grocery E-commerce combinations FIRST
+    if (p.includes('food') && p.includes('e-commerce')) {
+        return 'food-ecommerce';
+    }
+    if (p.includes('grocery') && p.includes('e-commerce')) {
+        return 'grocery-ecommerce';
+    }
+
+    // Handle variations of Food + Grocery / Both
+    if (p.includes('food') && p.includes('grocery')) {
+        return 'both';
+    }
     if (p === 'both' || p === 'quick commerce' || p === 'food + grocery') {
         return 'both';
     }
@@ -131,6 +142,20 @@ function showCurrentPlan(user) {
             features = [
                 'Amazon Orders', 'Flipkart Orders', 'Meesho Orders', 'Myntra Orders',
                 'Swiggy Orders', 'Zomato Orders', 'Zepto Orders', 'Instamart Orders', 'Blinkit Orders',
+                'Unlimited Deliveries', 'Profitable Order Highlighted'
+            ];
+        } else if (planNorm === 'food-ecommerce') {
+            planDisplayName = 'Food + E-Commerce Plan';
+            features = [
+                'Swiggy Orders', 'Zomato Orders',
+                'Amazon Orders', 'Flipkart Orders', 'Meesho Orders', 'Myntra Orders',
+                'Unlimited Deliveries', 'Profitable Order Highlighted'
+            ];
+        } else if (planNorm === 'grocery-ecommerce') {
+            planDisplayName = 'Grocery + E-Commerce Plan';
+            features = [
+                'Zepto Orders', 'Instamart Orders', 'Blinkit Orders',
+                'Amazon Orders', 'Flipkart Orders', 'Meesho Orders', 'Myntra Orders',
                 'Unlimited Deliveries', 'Profitable Order Highlighted'
             ];
         } else if (planNorm === 'e-commerce') {

@@ -1,12 +1,12 @@
 /************************************************
- * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V7.4
- * FIX: Force refresh after upgrade + sessionStorage flag
+ * Vitaran - FINAL PRO DASHBOARD (PRODUCTION) V7.5
+ * FIX: Handle food-ecommerce & grocery-ecommerce plans
  ************************************************/
 
 console.time('PageLoad');
 
 // Remove console.logs for production
-// console.log("🔥🔥🔥 JS FILE V7.4 LOADED 🔥🔥🔥");
+// console.log("🔥🔥🔥 JS FILE V7.5 LOADED 🔥🔥🔥");
 
 let currentPlan = null;
 let currentFilter = null;
@@ -259,7 +259,7 @@ function checkAndShowVerifyPopup(user) {
 
 // 🔥 MAIN INIT - FIXED WITH FORCE REFRESH
 document.addEventListener("DOMContentLoaded", async () => {
-    // console.log("🔥 Dashboard JS V7.4 DOM Loaded");
+    // console.log("🔥 Dashboard JS V7.5 DOM Loaded");
 
     if(localStorage.getItem('darkMode') === 'true') {
       document.body.classList.add('dark');
@@ -342,6 +342,10 @@ function updatePlanBadge(plan) {
         displayPlan = 'All-in-One Active';
     } else if (normalized === 'both') {
         displayPlan = 'Food + Grocery Active';
+    } else if (normalized === 'food-ecommerce') {
+        displayPlan = 'Food + E-Commerce Active';
+    } else if (normalized === 'grocery-ecommerce') {
+        displayPlan = 'Grocery + E-Commerce Active';
     } else if (normalized === 'e-commerce') {
         displayPlan = 'E-Commerce Active';
     } else if (normalized === 'quick-commerce-food') {
@@ -455,14 +459,22 @@ function normalizePlanName(planName) {
 
     let p = planName.trim().toLowerCase();
 
-    // Remove duration patterns: "1 Month", "3 Months", "1 Year", "1 Year" etc
+    // Remove duration patterns: "1 Month", "3 Months", "1 Year" etc
     p = p.replace(/\d+\s*(months?|years?)/gi, '').trim();
+
+    // 🔥 FIX: Handle Food/Grocery E-commerce combinations FIRST
+    if (p.includes('food') && p.includes('e-commerce')) {
+        return 'food-ecommerce';
+    }
+    if (p.includes('grocery') && p.includes('e-commerce')) {
+        return 'grocery-ecommerce';
+    }
 
     // Handle variations of Food + Grocery / Both
     if (p.includes('food') && p.includes('grocery')) {
         return 'both';
     }
-    if (p === 'both' || p === 'quick commerce') {
+    if (p === 'both' || p === 'quick commerce' || p === 'food + grocery') {
         return 'both';
     }
 
@@ -531,12 +543,19 @@ function getAllowedPlatforms(plan){
     if(!plan) return [];
 
     const normalized = normalizePlanName(plan);
+    console.log("🔥 getAllowedPlatforms - Plan:", plan, "| Normalized:", normalized);
 
     if(normalized === 'all-in-one') {
         return PLATFORM_CONFIG.all;
     }
     if(normalized === 'both') {
         return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.grocery];
+    }
+    if(normalized === 'food-ecommerce') {
+        return [...PLATFORM_CONFIG.food,...PLATFORM_CONFIG.ecommerce];
+    }
+    if(normalized === 'grocery-ecommerce') {
+        return [...PLATFORM_CONFIG.grocery,...PLATFORM_CONFIG.ecommerce];
     }
     if(normalized === 'e-commerce') {
         return PLATFORM_CONFIG.ecommerce;
@@ -727,7 +746,7 @@ function updateFilterUI(){
     });
 }
 
-/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V7.4 ================= */
+/* ================= DASHBOARD - UPGRADE BUTTON - 🔥 FIXED V7.5 ================= */
 
 function initDashboard(){
     const tbody = document.getElementById("ordersTableBody");
