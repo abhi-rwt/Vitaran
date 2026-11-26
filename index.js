@@ -47,17 +47,26 @@ app.get("/reset-users", async (req,res)=>{
 
 /* ===================== MONGODB CONNECTION ===================== */
 const mongoUri = process.env.MONGO_URI;
-if (!mongoUri) {
-  console.error("🔴 MONGO_URI is not set. Please configure MONGO_URI in environment variables.");
-  process.exit(1);
+
+function connectDB() {
+  if (!mongoUri) {
+    console.error("🔴 MONGO_URI is not set. Add it to .env (local) or Environment variables (Render).");
+    return;
+  }
+
+  mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 8000 })
+    .then(() => console.log("🟢 MongoDB Connected to Atlas (Vitaran DB)"))
+    .catch(err => {
+      console.error("🔴 MongoDB Connection Failed:", err.message);
+      console.error("   → Atlas me cluster Resume karo ya MONGO_URI update karo. 30s baad retry hoga...");
+      setTimeout(connectDB, 30000);
+    });
 }
 
-mongoose.connect(mongoUri)
-.then(() => console.log("🟢 MongoDB Connected to Atlas (Vitaran DB)"))
-.catch(err => {
-    console.error("🔴 MongoDB Connection Failed:", err.message);
-    process.exit(1);
-  });
+connectDB();
+
+mongoose.connection.on("disconnected", () => console.warn("🟡 MongoDB disconnected"));
+mongoose.connection.on("reconnected", () => console.log("🟢 MongoDB reconnected"));
 
 /* ===================== EMAIL VALIDATION ===================== */
 function validEmail(email) {
