@@ -25,7 +25,12 @@ app.get('/health', (req, res) => {
 
 /* ===================== ROOT ROUTE ===================== */
 app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "login.html"));
+  res.sendFile(path.join(__dirname, "public", "landing.html"));
+});
+
+// Landing page ka clean URL
+app.get("/home", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "landing.html"));
 });
 
 /* =========================== RESET USERS (TEMP) ===========================

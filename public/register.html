@@ -1,123 +1,140 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Register - Vitaran</title>
-  <link rel="stylesheet" href="qd.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register — Vitaran</title>
+  <link rel="icon" href="/logos/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="theme.css?v=2">
+  <link rel="stylesheet" href="qd.css?v=2">
 </head>
-<body>
+<body class="auth-body">
 
-<div class="auth-box">
-  <img src="/logos/logo.png" alt="Logo">
+<div class="auth-shell">
 
-  <div class="auth-title">Delivery Partner Registration</div>
+  <aside class="auth-aside">
+    <a class="aside-brand" href="landing.html">
+      <img src="/logos/logo.png" alt="Vitaran">
+      <b>Vitaran</b>
+    </a>
 
-  <form onsubmit="register(event)">
-
-    <div class="input-group">
-      <label>Name</label>
-      <input id="name" required
-        oninvalid="this.setCustomValidity('Please enter your name')"
-        oninput="this.setCustomValidity('')"
-      >
+    <div class="aside-copy">
+      <h2>Start your next shift<br>with every platform open.</h2>
+      <p>Register in under a minute. Pick a plan when you're ready, then go on duty and pick the orders worth your time.</p>
+      <ul class="aside-list">
+        <li><span class="tick">✓</span> Free to create an account</li>
+        <li><span class="tick">✓</span> Plans from ₹149 a month</li>
+        <li><span class="tick">✓</span> Cancel by simply not renewing</li>
+      </ul>
     </div>
 
-    <div class="input-group">
-      <label>Email</label>
-      <input 
-        id="email"
-        type="email"
-        required
-        pattern="^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"
-        oninvalid="this.setCustomValidity('Please enter valid email (example@email.com)')"
-        oninput="this.setCustomValidity('')"
-      >
+    <div class="aside-logos">
+      <img src="logos/meesho.png" alt="Meesho">
+      <img src="logos/myntra.jpeg" alt="Myntra">
+      <img src="logos/Instamart.png" alt="Instamart">
+      <img src="logos/blinkit.png" alt="Blinkit">
+    </div>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-topbar">
+      <div data-lang-switcher></div>
     </div>
 
-    <div class="input-group">
-      <label>Phone</label>
-      <input 
-        id="phone"
-        required
-        pattern="\d{10}"
-        maxlength="10"
-        inputmode="numeric"
-        oninvalid="this.setCustomValidity('Phone number must be exactly 10 digits')"
-        oninput="this.setCustomValidity(''); this.value=this.value.replace(/\D/g,'')"
-      >
+    <div class="auth-card">
+      <img src="/logos/logo.png" alt="Vitaran" class="auth-logo">
+      <h1 class="auth-title">Create your account</h1>
+      <p class="auth-subtitle">Delivery partner registration</p>
+
+      <form onsubmit="register(event)" novalidate>
+        <div class="input-group">
+          <label for="name">Full name</label>
+          <input id="name" name="name" autocomplete="name" placeholder="Your name" required
+            oninvalid="this.setCustomValidity('Please enter your name')"
+            oninput="this.setCustomValidity('')">
+        </div>
+
+        <div class="input-group">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required
+            pattern="^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"
+            oninvalid="this.setCustomValidity('Please enter a valid email (example@email.com)')"
+            oninput="this.setCustomValidity('')">
+        </div>
+
+        <div class="input-group">
+          <label for="phone">Phone number</label>
+          <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel"
+            placeholder="10-digit mobile number" required pattern="\d{10}" maxlength="10"
+            oninvalid="this.setCustomValidity('Phone number must be exactly 10 digits')"
+            oninput="this.setCustomValidity(''); this.value=this.value.replace(/\D/g,'')">
+        </div>
+
+        <div class="input-group">
+          <label for="password">Password</label>
+          <div class="pw-wrap">
+            <input type="password" id="password" name="password" autocomplete="new-password"
+              placeholder="Minimum 6 characters" required minlength="6"
+              oninvalid="this.setCustomValidity('Password must be minimum 6 characters')"
+              oninput="this.setCustomValidity('')">
+            <button type="button" class="pw-toggle" data-pw-toggle="password" aria-label="Show password">👁</button>
+          </div>
+          <div class="pw-meter" id="pwMeter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <div class="pw-hint">Use 10+ characters with a number for a stronger password.</div>
+        </div>
+
+        <button class="btn primary" type="submit" id="registerBtn">Create account</button>
+      </form>
+
+      <div class="bottom-text">
+        Already have an account? <a href="login.html">Login</a>
+      </div>
     </div>
 
-    <div class="input-group">
-      <label>Password</label>
-      <input 
-        type="password"
-        id="password"
-        required
-        minlength="6"
-        oninvalid="this.setCustomValidity('Password must be minimum 6 characters')"
-        oninput="this.setCustomValidity('')"
-      >
-    </div>
-
-    <button class="btn" type="submit">Register</button>
-
-  </form>
-
-  <div class="bottom-text">
-    Already have an account? <a href="login.html">Login</a>
-  </div>
-
+    <p class="auth-foot">You can complete your Aadhaar/PAN verification from the dashboard after your first login.</p>
+  </main>
 </div>
 
+<script src="lang.js?v=2" defer></script>
+<script src="auth.js?v=2" defer></script>
 <script>
 async function register(e){
   e.preventDefault();
 
   const form = e.target;
+  if (!form.checkValidity()) { form.reportValidity(); return; }
 
-  if(!form.checkValidity()){
-    form.reportValidity();
-    return;
-  }
-
+  const btn = document.getElementById("registerBtn");
   const name = document.getElementById("name").value.trim();
   const email = document.getElementById("email").value.trim();
   const phone = document.getElementById("phone").value.trim();
   const password = document.getElementById("password").value;
+  const reset = setLoading(btn, "Creating account…");
 
-  try{
-    const res = await fetch("/api/auth/register",{
-      method:"POST",
-      headers:{ "Content-Type":"application/json" },
-      body:JSON.stringify({ name, email, phone, password })
+  try {
+    const res = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, email, phone, password })
     });
 
     const data = await res.json();
 
-    if(data.success){
-      showModal("Registration successful ✅ Redirecting to login...", true);
-      setTimeout(()=>{
-        window.location.href="login.html";
-      },1200);
-    }else{
+    if (data.success) {
+      showModal("Registration successful. Redirecting to login…", true);
+      setTimeout(function () { window.location.href = "login.html"; }, 1200);
+    } else {
       showModal(data.message || "Registration failed");
+      reset();
     }
-
-  }catch(err){
-    showModal("Server error");
+  } catch (err) {
+    console.error(err);
+    showModal("Server error. Please try again.");
+    reset();
   }
-}
-
-/* PROFESSIONAL MODAL */
-function showModal(message, success=false){
-  const modal = document.createElement("div");
-  modal.className = "error-modal";
-  modal.innerHTML = `
-    <div class="error-content">
-      <p style="color:${success ? '#00c853' : '#333'}">${message}</p>
-      <button onclick="this.closest('.error-modal').remove()">OK</button>
-    </div>
-  `;
-  document.body.appendChild(modal);
 }
 </script>
 

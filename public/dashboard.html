@@ -3,91 +3,156 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - Vitaran</title>
-    
-    <link rel="stylesheet" href="dashboard.css?v=11">
+    <title>Dashboard — Vitaran</title>
+    <link rel="icon" href="/logos/logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="theme.css?v=2">
+    <link rel="stylesheet" href="dashboard.css?v=12">
     <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
-    
+
     <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-    <script src="dashboard.js?v=11" defer></script>
+    <script src="lang.js?v=2" defer></script>
+    <script src="dashboard.js?v=12" defer></script>
 </head>
 
 <body>
 
 <header class="header">
     <div class="header-left">
-        <img src="/logos/logo.png" class="logo">
+        <a href="dashboard.html" aria-label="Vitaran home"><img src="/logos/logo.png" class="logo" alt="Vitaran"></a>
         <div class="brand">
             <h1>Vitaran</h1>
             <span>Delivery Partner</span>
         </div>
+        <span class="plan-badge" id="planBadge" style="display:none">No Plan</span>
     </div>
 
     <div class="header-right">
-        <div class="duty-container">
-            <button id="dutyToggleBtn" class="duty-btn" onclick="toggleDutyStatus()">
-                🔴 Off Duty
-            </button>
-        </div>
+        <button id="dutyToggleBtn" class="duty-btn" onclick="toggleDutyStatus()">Off Duty</button>
+        <div data-lang-switcher></div>
         <div class="menu-container">
-            <img id="userPhoto" class="user-photo" src="/logos/default.png" onclick="toggleMenu()">
+            <img id="userPhoto" class="user-photo" src="/logos/default.png" onclick="toggleMenu()" alt="Your profile">
             <div id="dropdown" class="dropdown-menu">
-                <button onclick="openProfileModal()">👤 Profile</button>
-                <button onclick="window.location.href='plan.html'">📋 My Plan</button>
-                <button onclick="toggleDarkMode()" id="darkModeBtn">🌙 Dark Mode</button>
+                <div class="dd-meta" id="ddUser">Signed in</div>
+                <button onclick="openProfileModal()">Profile</button>
+                <button onclick="window.location.href='plan.html'">My plan</button>
+                <button onclick="toggleDarkMode()" id="darkModeBtn">Dark mode</button>
+                <div class="dd-sep"></div>
                 <button onclick="logout()">Logout</button>
             </div>
         </div>
     </div>
 </header>
 
-<main class="container">
+<main class="dash">
 
-    <!-- 🔥 FIX: Default hidden, sirf unverified users ke liye JS se show hoga -->
-    <section class="card profile-card" id="profileNotice" style="display: none;">
-        <div class="profile-text">
-            <h3>Complete Your Profile</h3>
-            <p>Add documents & vehicle details to unlock more orders.</p>
+    <!-- Greeting -->
+    <section class="greet anim-up">
+        <div>
+            <h2>Namaste, <span id="userName">Partner</span></h2>
+            <p id="greetSub">Loading your shift details…</p>
         </div>
-        <button class="btn primary" onclick="openVerify()">Complete Profile</button>
+        <div class="greet-side">
+            <span class="chip" id="dutyChip"><span class="dot-live"></span> Checking duty status</span>
+        </div>
     </section>
 
-    <section class="grid">
-        <div class="left-col">
-            <section class="card" id="statsCard">
+    <!-- Profile completion notice -->
+    <section class="card profile-card" id="profileNotice" style="display: none;">
+        <div class="profile-text">
+            <h3>Complete your profile</h3>
+            <p>Add your ID and photo to unlock order access.</p>
+        </div>
+        <button class="btn primary" onclick="openVerify()">Complete profile</button>
+    </section>
+
+    <!-- Stats -->
+    <section class="card stats-card anim-up d1" id="statsCard">
+        <div class="card-head">
+            <h3 id="statsTitle">Dashboard Stats</h3>
+            <select id="statsFilter" class="stats-dropdown" aria-label="Stats category">
+                <option value="all">All Categories</option>
+                <option value="ecommerce">E-Commerce</option>
+                <option value="food">Food Delivery</option>
+                <option value="grocery">Grocery Delivery</option>
+            </select>
+        </div>
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg></div>
+                <span>Total Orders</span>
+                <strong id="stat-total">0</strong>
+            </div>
+            <div class="stat">
+                <div class="stat-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.4"/><circle cx="18" cy="5" r="2.4"/><path d="M8.4 19h6.1a4 4 0 0 0 0-8H9.5a3.6 3.6 0 0 1 0-7.2h6.1"/></svg></div>
+                <span>Active</span>
+                <strong id="stat-active">0</strong>
+            </div>
+            <div class="stat">
+                <div class="stat-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.4l2.4 2.4 4.6-4.9"/></svg></div>
+                <span>Completed</span>
+                <strong id="stat-completed">0</strong>
+            </div>
+            <div class="stat highlight">
+                <div class="stat-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12M6 9h12M15.5 4c0 4-3.2 5-6.5 5h-3l9 11"/></svg></div>
+                <span>Earnings</span>
+                <strong id="stat-earnings">₹0</strong>
+            </div>
+        </div>
+    </section>
+
+    <div class="dash-grid">
+
+        <!-- ================= MAIN COLUMN ================= -->
+        <div class="col-main">
+
+            <!-- NEW: Earnings summary -->
+            <section class="card earnings-card anim-up d2" id="earningsCard">
                 <div class="card-head">
-                    <h3 id="statsTitle">Dashboard Stats</h3>
-                    <select id="statsFilter" class="stats-dropdown">
-                        <option value="all">All Categories</option>
-                        <option value="ecommerce">E-Commerce</option>
-                        <option value="food">Food Delivery</option>
-                        <option value="grocery">Grocery Delivery</option>
-                    </select>
+                    <h3>Earnings summary</h3>
+                    <small>Last 7 days</small>
                 </div>
-                <div class="stats">
-                    <div class="stat">
-                        <span>Total Orders</span>
-                        <strong id="stat-total">0</strong>
+
+                <div class="earn-kpis">
+                    <div class="earn-kpi">
+                        <span>Today</span>
+                        <strong id="earnToday">₹0</strong>
                     </div>
-                    <div class="stat">
-                        <span>Active</span>
-                        <strong id="stat-active">0</strong>
+                    <div class="earn-kpi">
+                        <span>This week</span>
+                        <strong id="earnWeek">₹0</strong>
                     </div>
-                    <div class="stat">
-                        <span>Completed</span>
-                        <strong id="stat-completed">0</strong>
+                    <div class="earn-kpi">
+                        <span>Avg / order</span>
+                        <strong id="earnAvg">₹0</strong>
                     </div>
-                    <div class="stat highlight">
-                        <span>Earnings</span>
-                        <strong id="stat-earnings">₹0</strong>
+                    <div class="earn-kpi">
+                        <span>Best platform</span>
+                        <strong id="earnBest">—</strong>
+                    </div>
+                </div>
+
+                <div class="earn-body">
+                    <div class="earn-chart" id="earnChart" aria-label="Earnings for the last 7 days"></div>
+
+                    <div class="earn-split">
+                        <h4>By platform</h4>
+                        <div id="earnSplit" class="split-list"></div>
                     </div>
                 </div>
             </section>
 
-            <section class="card orders-section" id="ordersCard">
+            <!-- Orders -->
+            <section class="card orders-section anim-up d3" id="ordersCard">
                 <div class="card-head">
-                    <h3>Orders</h3>
-                    <small>Select category to view orders</small>
+                    <div>
+                        <h3>Available orders</h3>
+                        <small id="ordersMeta">Select a category to view orders</small>
+                    </div>
+                    <button class="btn ghost sm" type="button" onclick="initDashboard()" title="Refresh orders">↻ Refresh</button>
                 </div>
 
                 <div class="plan-filters">
@@ -101,6 +166,25 @@
                         <button class="filter-btn" data-subplan="Grocery" onclick="handleSubFilter('Grocery')">Grocery</button>
                         <button class="filter-btn" data-subplan="Both" onclick="handleSubFilter('Both')">Both</button>
                     </div>
+                </div>
+
+                <!-- NEW: order toolbar -->
+                <div class="order-toolbar">
+                    <div class="ot-search">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+                        <input type="search" id="orderSearch" placeholder="Search platform or order ID" aria-label="Search orders" oninput="applyOrderToolbar()">
+                    </div>
+                    <select id="orderSort" aria-label="Sort orders" onchange="applyOrderToolbar()">
+                        <option value="profit">Highest profit</option>
+                        <option value="km">Shortest distance</option>
+                        <option value="amount">Highest amount</option>
+                    </select>
+                    <select id="orderMinProfit" aria-label="Minimum profit" onchange="applyOrderToolbar()">
+                        <option value="0">Any profit</option>
+                        <option value="25">₹25+ profit</option>
+                        <option value="50">₹50+ profit</option>
+                        <option value="75">₹75+ profit</option>
+                    </select>
                 </div>
 
                 <div class="table-wrapper">
@@ -122,59 +206,71 @@
                 </div>
             </section>
 
-            <section class="card orders-section" id="offDutyMessage" style="display: none;">
+            <!-- Off duty -->
+            <section class="card orders-section anim-up" id="offDutyMessage" style="display: none;">
                 <div class="off-duty-message">
                     <div class="icon">📵</div>
-                    <h3>You are Off Duty</h3>
-                    <p>Go On Duty to see available orders</p>
-                    <button class="btn primary" onclick="toggleDutyStatus()">Go On Duty</button>
+                    <h3>You are off duty</h3>
+                    <p>Go on duty to see available orders.</p>
+                    <button class="btn primary" onclick="toggleDutyStatus()">Go on duty</button>
                 </div>
             </section>
         </div>
 
-        <div class="right-col">
-            <div id="mapContainer" class="map-box">
+        <!-- ================= SIDE COLUMN ================= -->
+        <aside class="col-side">
+            <div id="mapContainer" class="map-box anim-up d2">
                 <div class="ride-info">
                     <div class="point">
                         <span class="dot pickup"></span>
-                        <span id="pickupText">Waiting for order...</span>
+                        <span id="pickupText">Waiting for order…</span>
                     </div>
                     <div class="point">
                         <span class="dot drop"></span>
                         <span id="dropText">---</span>
                     </div>
                 </div>
-                
+
                 <div id="map"></div>
-                
+
                 <div id="actionBar" class="action-bar" style="display:none;">
-                    <button id="pickupBtn" class="btn primary">Reached Pickup</button>
-                    <button id="dropBtn" class="btn primary" style="display:none;">Reached Drop</button>
-                    <button id="payBtn" class="btn success" style="display:none;">Payment Received</button>
+                    <button id="pickupBtn" class="btn primary">Reached pickup</button>
+                    <button id="dropBtn" class="btn primary" style="display:none;">Reached drop</button>
+                    <button id="payBtn" class="btn success" style="display:none;">Payment received</button>
                 </div>
             </div>
-        </div>
-    </section>
+
+            <div class="card quick-card anim-up d4">
+                <h4>Quick actions</h4>
+                <a class="qa" href="plan.html">My subscription <span class="qa-arrow">→</span></a>
+                <a class="qa" href="subscription.html">Upgrade plan <span class="qa-arrow">→</span></a>
+                <button class="qa" onclick="openProfileModal()">Edit profile <span class="qa-arrow">→</span></button>
+                <div class="qa-foot">
+                    <span class="build-stamp">Vitaran v2.0 · 23 Nov 2026</span>
+                </div>
+            </div>
+        </aside>
+    </div>
 
 </main>
 
-<!-- Profile Edit Modal -->
+<!-- ================= Profile edit modal ================= -->
 <div id="profileModal" class="modal" style="display: none;">
     <div class="modal-content profile-modal">
         <div class="modal-header">
-            <h2>Edit Profile</h2>
-            <button class="close-btn" onclick="closeProfileModal()">✕</button>
+            <h2>Edit profile</h2>
+            <button class="close-btn" onclick="closeProfileModal()" aria-label="Close">✕</button>
         </div>
 
         <div class="modal-body">
             <div class="profile-photo-section">
-                <img id="profilePhotoPreview" src="/logos/default.png" alt="Profile Photo">
-                <label for="photoInput" class="upload-btn">📷 Change Photo</label>
+                <img id="profilePhotoPreview" src="/logos/default.png" alt="Profile photo">
+                <label for="photoInput" class="upload-btn">📷 Change photo</label>
                 <input type="file" id="photoInput" accept="image/*" style="display: none;" onchange="handlePhotoUpload(event)">
             </div>
 
             <div class="form-group">
-                <label>Email (Readonly)</label>
+                <label>Email (readonly)</label>
                 <div class="email-display">
                     <input type="email" id="emailField" readonly>
                     <button class="edit-btn" onclick="enableEmailEdit()">✏️ Edit</button>
@@ -182,12 +278,12 @@
             </div>
 
             <div class="form-group">
-                <label>Phone Number</label>
+                <label>Phone number</label>
                 <input type="tel" id="phoneField" placeholder="Enter phone number" maxlength="10">
             </div>
 
             <div class="form-group">
-                <label>Aadhar Number</label>
+                <label>Aadhaar number</label>
                 <div class="aadhar-display">
                     <input type="text" id="aadharField" placeholder="Masked: XXXX-XXXX-1234" readonly>
                     <button class="edit-btn" onclick="enableAadharEdit()">✏️ Edit</button>
@@ -199,46 +295,50 @@
 
         <div class="modal-footer">
             <button class="btn secondary" onclick="closeProfileModal()">Cancel</button>
-            <button class="btn primary" onclick="saveProfile()">Save Changes</button>
+            <button class="btn primary" onclick="saveProfile()">Save changes</button>
         </div>
     </div>
 </div>
 
-<!-- Verification Modal - Plan select removed -->
+<!-- ================= Verification modal ================= -->
 <div id="verifyModal" class="modal" style="display:none;">
     <div class="modal-box">
-        <h2>Complete Your Profile</h2>
-        <p>Add your documents to start receiving orders</p>
+        <div class="modal-header" style="border:0;padding-bottom:6px">
+            <h2>Complete your profile</h2>
+            <button class="close-btn" onclick="document.getElementById('verifyModal').style.display='none';document.body.classList.remove('modal-open')" aria-label="Close">✕</button>
+        </div>
+        <p>Add your documents to start receiving orders.</p>
 
-        <label>Profile Photo</label>
+        <label>Profile photo</label>
         <div class="dp-upload" id="dpUpload">
-            <img id="preview" src="https://cdn-icons-png.flaticon.com/512/149/149071.png">
+            <img id="preview" src="/logos/default.png" alt="Preview">
             <div class="dp-overlay">UPLOAD</div>
         </div>
         <input type="file" id="profilePhoto" accept="image/*" style="display: none;">
 
-        <label>ID Proof</label>
+        <label>ID proof</label>
         <select id="idType">
-            <option value="">Select ID Proof</option>
+            <option value="">Select ID proof</option>
             <option value="aadhaar">Aadhaar Card</option>
             <option value="pan">PAN Card</option>
         </select>
 
-        <label>ID Number</label>
-        <input type="text" id="idNumber" placeholder="Enter ID Number" maxlength="12">
+        <label>ID number</label>
+        <input type="text" id="idNumber" placeholder="Enter ID number" maxlength="12">
 
-        <button class="btn primary" id="verifyBtn">Complete Verification</button>
+        <button class="btn primary block" id="verifyBtn">Complete verification</button>
     </div>
 </div>
 
+<!-- ================= Photo modal ================= -->
 <div id="photoModal" class="modal" style="display:none;">
     <div class="modal-box">
-        <h3 id="photoTitle">Capture Delivery Photo</h3>
+        <h3 id="photoTitle">Capture delivery photo</h3>
         <div id="camBox">
             <video id="cameraVideo" autoplay playsinline></video>
         </div>
-        <img id="photoPreview" style="display:none;">
-        <button class="btn primary" id="captureActionBtn">Capture Photo</button>
+        <img id="photoPreview" style="display:none;" alt="Captured photo">
+        <button class="btn primary" id="captureActionBtn">Capture photo</button>
     </div>
 </div>
 

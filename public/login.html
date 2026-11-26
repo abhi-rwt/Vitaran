@@ -1,64 +1,111 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Login - Vitaran</title>
-  <link rel="stylesheet" href="qd.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Vitaran</title>
+  <link rel="icon" href="/logos/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="theme.css?v=2">
+  <link rel="stylesheet" href="qd.css?v=2">
 </head>
-<body>
+<body class="auth-body">
 
-<div class="auth-box">
-  <img src="/logos/logo.png" alt="Logo">
+<div class="auth-shell">
 
-  <div class="auth-title">Login to Continue</div>
+  <!-- Brand side -->
+  <aside class="auth-aside">
+    <a class="aside-brand" href="landing.html">
+      <img src="/logos/logo.png" alt="Vitaran">
+      <b>Vitaran</b>
+    </a>
 
-  <form onsubmit="login(event)">
-
-    <div class="input-group">
-      <label>Email</label>
-      <input 
-        id="email"
-        type="email"
-        required
-        pattern="^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"
-        oninvalid="this.setCustomValidity('Please enter valid email (example@email.com)')"
-        oninput="this.setCustomValidity('')"
-      >
+    <div class="aside-copy">
+      <h2>Every delivery order.<br>One dashboard.</h2>
+      <p>Nine marketplaces and quick-commerce apps, one clean feed — so you spend your shift delivering, not switching apps.</p>
+      <ul class="aside-list">
+        <li><span class="tick">✓</span> Profitable orders highlighted first</li>
+        <li><span class="tick">✓</span> Live pickup and drop maps</li>
+        <li><span class="tick">✓</span> Earnings and stats that add up</li>
+      </ul>
     </div>
 
-    <div class="input-group">
-      <label>Password</label>
-      <input 
-        type="password"
-        id="password"
-        required
-        minlength="6"
-      >
+    <div class="aside-logos">
+      <img src="logos/amazon.png" alt="Amazon">
+      <img src="logos/flipkart.png" alt="Flipkart">
+      <img src="logos/swiggy.png" alt="Swiggy">
+      <img src="logos/zomato.png" alt="Zomato">
+      <img src="logos/zepto.jpeg" alt="Zepto">
+      <img src="logos/blinkit.png" alt="Blinkit">
+    </div>
+  </aside>
+
+  <!-- Form side -->
+  <main class="auth-main">
+    <div class="auth-topbar">
+      <div data-lang-switcher></div>
     </div>
 
-    <div style="text-align:right; margin-top:-10px; margin-bottom:15px;">
-      <a href="forgot.html" class="forgot-link">Forgot Password?</a>
+    <div class="auth-card">
+      <img src="/logos/logo.png" alt="Vitaran" class="auth-logo">
+      <h1 class="auth-title">Welcome back</h1>
+      <p class="auth-subtitle">Login to continue to your dashboard</p>
+
+      <form onsubmit="login(event)" novalidate>
+        <div class="input-group">
+          <label for="email">Email</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            placeholder="you@example.com"
+            required
+            pattern="^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"
+            oninvalid="this.setCustomValidity('Please enter a valid email (example@email.com)')"
+            oninput="this.setCustomValidity('')"
+          >
+        </div>
+
+        <div class="input-group">
+          <label for="password">Password</label>
+          <div class="pw-wrap">
+            <input type="password" id="password" name="password" autocomplete="current-password" placeholder="••••••••" required minlength="6">
+            <button type="button" class="pw-toggle" data-pw-toggle="password" aria-label="Show password">👁</button>
+          </div>
+        </div>
+
+        <div class="forgot-row">
+          <a href="forgot.html" class="forgot-link">Forgot password?</a>
+        </div>
+
+        <button class="btn primary" type="submit" id="loginBtn">Login</button>
+      </form>
+
+      <div class="bottom-text">
+        Don't have an account? <a href="register.html">Create one</a>
+      </div>
     </div>
 
-    <button class="btn" type="submit" id="loginBtn">Login</button>
-
-  </form>
-
-  <div class="bottom-text">
-    Don’t have an account? <a href="register.html">Register</a>
-  </div>
-
+    <p class="auth-foot">By continuing you agree to Vitaran's terms of use. <a href="landing.html">Back to home</a></p>
+  </main>
 </div>
 
+<script src="lang.js?v=2" defer></script>
+<script src="auth.js?v=2" defer></script>
 <script>
 async function login(e){
   e.preventDefault();
-  
-  const loginBtn = document.getElementById("loginBtn");
+
+  const form = e.target;
+  if (!form.checkValidity()) { form.reportValidity(); return; }
+
+  const btn = document.getElementById("loginBtn");
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
-  
-  loginBtn.disabled = true;
-  loginBtn.textContent = "Logging in...";
+  const reset = setLoading(btn, "Logging in…");
 
   try {
     const res = await fetch('/api/auth/login', {
@@ -72,36 +119,20 @@ async function login(e){
     if (res.ok && data.token) {
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
-      
-      // 🔥 ALERT HATA DIYA - Direct redirect
-      if (data.user.subscription && data.user.subscription !== "none") {
-        window.location.href = "/dashboard.html";
-      } else {
-        window.location.href = "/subscription.html";
-      }
-      
-    } else {
-      showModal(data.message || "Invalid email or password");
-      loginBtn.disabled = false;
-      loginBtn.textContent = "Login";
+      localStorage.setItem("userCacheTime", String(Date.now()));
+
+      const hasPlan = data.user && data.user.subscription && data.user.subscription !== "none";
+      window.location.href = hasPlan ? "/dashboard.html" : "/subscription.html";
+      return;
     }
-    
+
+    showModal(data.message || "Invalid email or password");
+    reset();
   } catch (err) {
     console.error(err);
     showModal("Server error. Please try again.");
-    loginBtn.disabled = false;
-    loginBtn.textContent = "Login";
+    reset();
   }
-}
-
-// 🔥 ALERT WALA FUNCTION HATA DE YA KHALI KAR DE
-function showToast(msg){
-  // alert(msg); <- Ye line hata de
-  console.log(msg);
-}
-
-function showModal(message){
-  alert(message); // Error ke liye theek hai
 }
 </script>
 

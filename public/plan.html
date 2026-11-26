@@ -3,16 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Plan - Vitaran</title>
-    <link rel="stylesheet" href="dashboard.css?v=9">
-    <link rel="stylesheet" href="plan.css?v=2">
-    <script src="plan.js?v=2" defer></script>
+    <title>My plan — Vitaran</title>
+    <link rel="icon" href="/logos/logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="theme.css?v=2">
+    <link rel="stylesheet" href="plan.css?v=3">
+    <script src="lang.js?v=2" defer></script>
+    <script src="plan.js?v=3" defer></script>
 </head>
 <body>
 
 <header class="header">
     <div class="header-left">
-        <img src="/logos/logo.png" class="logo">
+        <a href="dashboard.html" aria-label="Dashboard"><img src="/logos/logo.png" class="logo" alt="Vitaran"></a>
         <div class="brand">
             <h1>Vitaran</h1>
             <span>Delivery Partner</span>
@@ -20,37 +25,45 @@
     </div>
 
     <div class="header-right">
+        <a class="btn ghost sm" href="dashboard.html">← Dashboard</a>
+        <div data-lang-switcher></div>
         <div class="menu-container">
-            <img id="userPhoto" class="user-photo" src="/logos/default.png" onclick="toggleMenu()">
+            <img id="userPhoto" class="user-photo" src="/logos/default.png" onclick="toggleMenu()" alt="Your profile">
             <div id="dropdown" class="dropdown-menu">
-                <button onclick="window.location.href='dashboard.html'">📊 Dashboard</button>
-                <button onclick="toggleDarkMode()" id="darkModeBtn">🌙 Dark Mode</button>
+                <button onclick="window.location.href='dashboard.html'">Dashboard</button>
+                <button onclick="toggleDarkMode()" id="darkModeBtn">Dark mode</button>
+                <div class="dd-sep"></div>
                 <button onclick="logout()">Logout</button>
             </div>
         </div>
     </div>
 </header>
 
-<div class="plan-container">
-    <a href="dashboard.html" class="back-btn">← Back to Dashboard</a>
+<main class="plan-container">
 
-    <div class="plan-header">
-        <h1>My Subscription Plans</h1>
-        <p>Manage your active plans and upgrade anytime</p>
+    <a href="dashboard.html" class="back-btn">← Back to dashboard</a>
+
+    <div class="plan-page-head">
+        <span class="eyebrow">Subscription</span>
+        <h1>My subscription plans</h1>
+        <p>Manage your active plans and upgrade anytime.</p>
     </div>
 
-    <!-- 🔥 MULTIPLE PLAN CARDS YAHAN AAYENGE -->
+    <!-- Plan cards are rendered here by plan.js -->
     <div id="plansContainer">
-        <div class="current-plan-card">
-            <h2>Loading...</h2>
-            <p>Fetching your plan details</p>
+        <div class="current-plan-card skeleton">
+            <div class="skeleton-title"></div>
+            <div class="skeleton-text"></div>
+            <div class="skeleton-text short"></div>
         </div>
     </div>
 
     <div class="upgrade-section">
-        <button class="btn-upgrade" onclick="goToUpgrade()">Upgrade Plan →</button>
+        <button class="btn-upgrade" onclick="goToUpgrade()">Upgrade plan →</button>
     </div>
-</div>
+
+    <p class="build-stamp" style="text-align:center;margin-top:22px">Vitaran v2.0 · 23 Nov 2026</p>
+</main>
 
 </body>
 </html>

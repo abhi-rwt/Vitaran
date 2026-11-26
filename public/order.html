@@ -2,56 +2,108 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Order Delivery - Vitaran</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order delivery — Vitaran</title>
+<link rel="icon" href="/logos/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="order.css">
+<link rel="stylesheet" href="theme.css?v=2">
+<link rel="stylesheet" href="order.css?v=3">
 
-<!-- ✅ LEAFLET CSS -->
+<!-- Leaflet -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-
-<!-- ✅ LEAFLET JS (NO DEFER ISSUE) -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-<!-- ✅ FALLBACK CDN (agar upar wala fail ho jaye) -->
 <script>
 if(typeof L === "undefined"){
   document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"><\/script>');
 }
 </script>
 
-<!-- YOUR JS -->
-<script src="order.js" defer></script>
-
+<script src="lang.js?v=2" defer></script>
+<script src="auth.js?v=2" defer></script>
+<script src="order.js?v=3" defer></script>
 </head>
 
 <body>
 
 <header class="header">
-  <h2>🚚 Order Delivery</h2>
+  <div class="header-left">
+    <a href="dashboard.html" aria-label="Dashboard"><img src="/logos/logo.png" class="logo" alt="Vitaran"></a>
+    <div class="brand">
+      <h1>Order delivery</h1>
+      <span id="orderHeadSub">Live run</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div data-lang-switcher></div>
+    <a class="btn ghost sm" href="dashboard.html">← Dashboard</a>
+  </div>
 </header>
 
-<main class="container">
+<main class="order-page">
 
-<section class="card order-box">
-<h3 id="orderId"></h3>
-<p><strong>Payment:</strong> <span id="paymentType"></span></p>
-<p><strong>Amount:</strong> ₹<span id="amount"></span></p>
-<p><strong>Profit:</strong> ₹<span id="profit"></span></p>
-</section>
+  <section class="card order-summary anim-up">
+    <div class="os-top">
+      <div>
+        <span class="eyebrow">Active order</span>
+        <h2 id="orderId">Order #</h2>
+      </div>
+      <div class="os-profit">
+        <span>Your profit</span>
+        <strong>₹<span id="profit">0</span></strong>
+      </div>
+    </div>
 
-<section class="card">
-<div id="map" class="map-box" style="height:400px;"></div>
-</section>
+    <div class="os-grid">
+      <div class="os-cell">
+        <span>Payment</span>
+        <strong id="paymentType">—</strong>
+      </div>
+      <div class="os-cell">
+        <span>Order amount</span>
+        <strong>₹<span id="amount">0</span></strong>
+      </div>
+      <div class="os-cell">
+        <span>Status</span>
+        <strong id="statusText">Heading to pickup</strong>
+      </div>
+    </div>
+  </section>
 
-<section class="card">
-<div id="buttons">
-<button class="pickup" onclick="arrived()">📍 Arrived</button>
-<button class="picked" onclick="picked()" disabled id="pickedBtn">📦 Picked</button>
-<button class="delivered" onclick="delivered()" disabled id="deliverBtn">✅ Delivered</button>
-</div>
-</section>
+  <section class="card map-card anim-up d1">
+    <div id="map" class="map-box"></div>
+  </section>
+
+  <section class="card steps-card anim-up d2">
+    <div class="step-track" id="stepTrack">
+      <div class="step-item active" data-step="pickup"><i>1</i><span>Arrived</span></div>
+      <div class="step-item" data-step="picked"><i>2</i><span>Picked</span></div>
+      <div class="step-item" data-step="delivered"><i>3</i><span>Delivered</span></div>
+    </div>
+
+    <div id="buttons" class="order-buttons">
+      <button class="btn primary pickup" onclick="arrived()">Arrived at pickup</button>
+      <button class="btn primary picked" onclick="picked()" disabled id="pickedBtn">Order picked</button>
+      <button class="btn success delivered" onclick="delivered()" disabled id="deliverBtn">Delivered</button>
+    </div>
+  </section>
 
 </main>
+
+<!-- COD cash modal -->
+<div id="codModal" class="modal" style="display:none;">
+  <div class="modal-box">
+    <h3>Cash collected</h3>
+    <p>Enter the cash you received for this COD order.</p>
+    <input type="number" id="codAmount" placeholder="Amount in ₹" inputmode="numeric">
+    <div class="modal-footer" style="border:0;padding-top:14px">
+      <button class="btn secondary" onclick="closeCodModal()">Cancel</button>
+      <button class="btn primary" onclick="confirmCod()">Confirm</button>
+    </div>
+  </div>
+</div>
 
 </body>
 </html>

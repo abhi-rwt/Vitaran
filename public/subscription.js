@@ -297,7 +297,7 @@ async function buyPlan(plan, amount){
 
     const token = localStorage.getItem("token");
     if(!token){
-      alert("Please login first.");
+      showToast("Please login first.", "error");
       window.location.href = "login.html";
       return;
     }
@@ -309,13 +309,13 @@ async function buyPlan(plan, amount){
     });
 
     if(!orderRes.ok){
-      alert("Server not responding");
+      showToast("Server not responding. Please retry.", "error");
       return;
     }
 
     const orderData = await orderRes.json();
     if(orderData.status!== "ok"){
-      alert("Order creation failed: " + orderData.message);
+      showToast("Order creation failed: " + orderData.message, "error");
       return;
     }
 

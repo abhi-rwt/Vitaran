@@ -1,28 +1,89 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Verify Profile - Vitaran</title>
-
-  <!-- CSS LINK -->
-  <link rel="stylesheet" href="verify.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Complete your profile — Vitaran</title>
+  <link rel="icon" href="/logos/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="theme.css?v=2">
+  <link rel="stylesheet" href="qd.css?v=2">
 </head>
+<body class="auth-body">
 
-<body>
+<div class="auth-shell">
 
-<div class="container">
-  <div class="box">
+  <aside class="auth-aside">
+    <a class="aside-brand" href="landing.html">
+      <img src="/logos/logo.png" alt="Vitaran">
+      <b>Vitaran</b>
+    </a>
 
-    <h2>Complete Your Profile</h2>
-    <p>Upload details to start receiving orders</p>
+    <div class="aside-copy">
+      <h2>One-time verification.<br>Then you're set.</h2>
+      <p>Add a profile photo and your Aadhaar or PAN. Verification unlocks order access and you never have to upload documents again.</p>
+      <ul class="aside-list">
+        <li><span class="tick">✓</span> Aadhaar (12 digits) or PAN (ABCDE1234F)</li>
+        <li><span class="tick">✓</span> Stored against your account only</li>
+        <li><span class="tick">✓</span> Takes about a minute</li>
+      </ul>
+    </div>
 
-    <input type="text" id="idNumber" placeholder="Enter ID Number (Demo)">
-    
-    <input type="file" id="photo">
+    <div class="aside-logos">
+      <img src="logos/amazon.png" alt="Amazon">
+      <img src="logos/flipkart.png" alt="Flipkart">
+      <img src="logos/zomato.png" alt="Zomato">
+      <img src="logos/zepto.jpeg" alt="Zepto">
+    </div>
+  </aside>
 
-    <button onclick="verifyUser()">Complete Verification</button>
+  <main class="auth-main">
+    <div class="auth-topbar">
+      <div data-lang-switcher></div>
+    </div>
 
-  </div>
+    <div class="auth-card verify-card">
+      <img src="/logos/logo.png" alt="Vitaran" class="auth-logo">
+      <h1 class="auth-title">Complete your profile</h1>
+      <p class="auth-subtitle">Upload your details to start receiving orders</p>
+
+      <label class="upload-drop" for="photo" id="photoDrop">
+        <img id="photoPreview" class="up-preview" src="/logos/default.png" alt="Profile photo preview">
+        <strong class="up-title">Upload profile photo</strong>
+        <small>JPG or PNG, up to 2 MB</small>
+        <span class="up-btn">Choose file</span>
+        <input type="file" id="photo" accept="image/*" style="display:none" onchange="handlePhoto(event)">
+      </label>
+
+      <div class="input-group">
+        <label for="idType">ID proof</label>
+        <select id="idType" onchange="updateIdHint()">
+          <option value="">Select ID proof</option>
+          <option value="aadhaar">Aadhaar Card</option>
+          <option value="pan">PAN Card</option>
+        </select>
+      </div>
+
+      <div class="input-group">
+        <label for="idNumber">ID number</label>
+        <input type="text" id="idNumber" placeholder="Enter ID number" maxlength="12" autocomplete="off">
+        <div class="pw-hint" id="idHint">Choose an ID type to see the format.</div>
+      </div>
+
+      <button class="btn primary" onclick="verifyUser()" id="verifyBtn">Complete verification</button>
+
+      <div class="bottom-text">
+        <a href="dashboard.html">Skip for now →</a>
+      </div>
+    </div>
+  </main>
 </div>
+
+<script src="lang.js?v=2" defer></script>
+<script src="auth.js?v=2" defer></script>
+<script src="verify.js?v=2" defer></script>
 
 </body>
 </html>

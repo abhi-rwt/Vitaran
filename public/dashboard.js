@@ -43,7 +43,7 @@ function toggleDarkMode() {
   localStorage.setItem('darkMode', isDark);
 
   const btn = document.getElementById('darkModeBtn');
-  if(btn) btn.innerText = isDark? '☀️ Light Mode' : '🌙 Dark Mode';
+  if(btn) btn.innerText = isDark ? 'Light mode' : 'Dark mode';
 }
 
 window.onclick = function(e) {
@@ -153,14 +153,16 @@ function toggleDutyStatus() {
 
 function updateDutyButton() {
   const btn = document.getElementById('dutyToggleBtn');
-  if (!btn) return;
+  if (btn) {
+    btn.textContent = dutyStatus === 'on' ? 'On Duty' : 'Off Duty';
+    btn.classList.toggle('on-duty', dutyStatus === 'on');
+  }
 
-  if (dutyStatus === 'on') {
-    btn.innerHTML = '🟢 On Duty';
-    btn.classList.add('on-duty');
-  } else {
-    btn.innerHTML = '🔴 Off Duty';
-    btn.classList.remove('on-duty');
+  const chip = document.getElementById('dutyChip');
+  if (chip) {
+    chip.innerHTML = dutyStatus === 'on'
+      ? '<span class="dot-live"></span> On duty — orders are live'
+      : '<span class="dot-live" style="background:var(--bad);animation:none"></span> Off duty — orders paused';
   }
 }
 
@@ -300,6 +302,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         currentPlan = user.plan;
         console.log('🔥 Dashboard - User plan from API:', user.plan);
         updatePlanBadge(user.plan);
+        paintHeader(user);
 
         // 🔥 FIX: Agar verified hai toh card hamesha hide kar do
         if (user.profileCompleted || user.isVerified) {
@@ -313,6 +316,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if(userPhoto && user.photo) userPhoto.src = user.photo;
 
         await loadUserStats();
+        renderEarningsSummary();
         loadUserLockState();
         loadDutyStatus();
         initFilterButtons();
@@ -357,6 +361,7 @@ function updatePlanBadge(plan) {
     }
 
     planBadge.textContent = displayPlan;
+    planBadge.style.display = 'inline-flex';
 }
 
 /* =========================================
@@ -422,6 +427,14 @@ function getSmartKM(platform){
 function initMap(){
     const mapDiv = document.getElementById('map');
     if(!mapDiv) return;
+
+    // Leaflet CDN block ho jaye to poora dashboard na toote
+    if(typeof L === 'undefined'){
+        mapDiv.innerHTML = '<div style="display:grid;place-items:center;height:100%;padding:24px;text-align:center;color:#5d6b82;font-size:.85rem;line-height:1.5">Map load nahi hua.<br>Internet check karke page refresh karein.</div>';
+        console.warn('Leaflet not loaded - map disabled');
+        return;
+    }
+
     map = L.map('map').setView([28.6139,77.2090], 12);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
@@ -514,6 +527,8 @@ function updateLocalStats(platform, action) {
         statsByCategory.all.active--;
         statsByCategory.all.completed++;
         statsByCategory.all.earnings += profit;
+
+        logOrderHistory(platform, profit);
     }
 
     stats = {...statsByCategory.all };
@@ -793,13 +808,15 @@ function initDashboard(){
         }
     }
 
-    orders.sort((a,b)=>b.profit - a.profit);
+    orders = applyOrderFilters(orders);
+    updateOrdersMeta(orders.length);
 
     if(orders.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="7" style="text-align:center;padding:20px;">
-                    No orders available for ${currentFilter}
+                <td colspan="7" class="orders-empty">
+                    No orders match your filters.<br>
+                    <small>Try clearing the search or lowering the profit filter.</small>
                 </td>
             </tr>
         `;
@@ -817,16 +834,16 @@ function initDashboard(){
         const profitLocked = (lastDelivered === "high" && isHigh);
 
         tr.innerHTML = `
-        <td>
+        <td data-label="Platform">
             <img src="${getLogo(o.platform)}" alt="${o.platform}">
             ${o.platform}
         </td>
-        <td>#VT${o.id}</td>
-        <td>COD</td>
-        <td>₹${o.amount}</td>
-        <td>${o.km} KM</td>
-        <td class="${isHigh && o.isAllowed? "green" : ""}">₹${o.profit}</td>
-        <td>
+        <td data-label="Order">#VT${o.id}</td>
+        <td data-label="Payment">COD</td>
+        <td data-label="Amount">₹${o.amount}</td>
+        <td data-label="Distance">${o.km} KM</td>
+        <td data-label="Profit" class="${isHigh && o.isAllowed? "green" : ""}">₹${o.profit}</td>
+        <td data-label="Action">
             <button class="btn accept"
                     ${profitLocked &&!planLocked? 'disabled' : ''}>
                 ${planLocked? 'Upgrade' : (profitLocked? 'Locked' : 'Accept')}
@@ -857,6 +874,12 @@ function initDashboard(){
 
 async function acceptOrder(orderKM,profit,platform){
     console.log("🔥 acceptOrder called:", {orderKM, profit, platform});
+
+    if(typeof map === 'undefined' || !map){
+        showToast("Map load nahi hua — order accept nahi ho sakta", "error");
+        return;
+    }
+
     localStorage.setItem("currentOrderProfit", profit);
     localStorage.setItem("currentOrderPlatform", platform);
     updateLocalStats(platform, "accept");
@@ -1128,7 +1151,7 @@ async function verifyUser(){
     if(idType === 'Aadhaar Card' || idType === 'aadhaar') idType = 'Aadhar';
     if(idType === 'PAN Card' || idType === 'pan') idType = 'PAN';
 
-    if(!photo || photo.includes('149071.png')){
+    if(!photo || photo.includes('149071.png') || photo.includes('/logos/default.png')){
         showToast("Upload Profile Photo 📸", "error");
         return;
     }
@@ -1405,6 +1428,196 @@ function goToUpgrade() {
     console.log('🔥 Upgrade clicked');
     sessionStorage.setItem('upgradeFlow', 'true');
     window.location.href = 'subscription.html?upgrade=true';
+}
+
+
+/* =========================================
+   🔎 ORDER TOOLBAR — search / sort / min profit
+========================================= */
+
+function getOrderToolbarState(){
+    const searchEl = document.getElementById('orderSearch');
+    const sortEl = document.getElementById('orderSort');
+    const minEl = document.getElementById('orderMinProfit');
+
+    return {
+        search: searchEl ? searchEl.value.trim().toLowerCase() : '',
+        sort: sortEl ? sortEl.value : 'profit',
+        minProfit: minEl ? (parseInt(minEl.value, 10) || 0) : 0
+    };
+}
+
+function applyOrderToolbar(){
+    initDashboard();
+}
+window.applyOrderToolbar = applyOrderToolbar;
+
+function applyOrderFilters(orders){
+    const state = getOrderToolbarState();
+
+    let list = orders.filter(function(o){
+        if (o.profit < state.minProfit) return false;
+        if (!state.search) return true;
+
+        const q = state.search.replace('#', '').replace('vt', '');
+        return (o.platform || '').toLowerCase().indexOf(state.search) > -1
+            || String(o.id).indexOf(q) > -1;
+    });
+
+    if (state.sort === 'km') {
+        list.sort(function(a,b){ return parseFloat(a.km) - parseFloat(b.km); });
+    } else if (state.sort === 'amount') {
+        list.sort(function(a,b){ return b.amount - a.amount; });
+    } else {
+        list.sort(function(a,b){ return b.profit - a.profit; });
+    }
+
+    return list;
+}
+
+function updateOrdersMeta(count){
+    const meta = document.getElementById('ordersMeta');
+    if (!meta) return;
+    const label = currentFilter || 'All categories';
+    meta.textContent = count + (count === 1 ? ' order' : ' orders') + ' · ' + label;
+}
+
+/* =========================================
+   💰 EARNINGS SUMMARY — 7 day trend + platform split
+========================================= */
+
+function historyKey(){
+    return 'orderHistory_' + currentUserId;
+}
+
+function loadOrderHistory(){
+    try {
+        const raw = localStorage.getItem(historyKey());
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+    } catch (err) {
+        return [];
+    }
+}
+
+function logOrderHistory(platform, profit){
+    if (!currentUserId) return;
+
+    const history = loadOrderHistory();
+    history.push({ platform: platform, profit: Number(profit) || 0, at: Date.now() });
+
+    try {
+        localStorage.setItem(historyKey(), JSON.stringify(history.slice(-400)));
+    } catch (err) {
+        console.warn('Could not save order history', err);
+    }
+
+    renderEarningsSummary();
+}
+
+function setText(id, value){
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+}
+
+function renderEarningsSummary(){
+    const chart = document.getElementById('earnChart');
+    const split = document.getElementById('earnSplit');
+    if (!chart || !split) return;
+
+    const history = loadOrderHistory();
+
+    const midnight = new Date();
+    midnight.setHours(0, 0, 0, 0);
+
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+        const d = new Date(midnight.getTime() - i * 86400000);
+        days.push({ date: d, total: 0 });
+    }
+
+    history.forEach(function(entry){
+        const when = new Date(entry.at);
+        const dayStart = new Date(when.getFullYear(), when.getMonth(), when.getDate()).getTime();
+        const idx = Math.round((dayStart - days[0].date.getTime()) / 86400000);
+        if (idx >= 0 && idx < 7) days[idx].total += Number(entry.profit) || 0;
+    });
+
+    const weekTotal = days.reduce(function(s, d){ return s + d.total; }, 0);
+    const todayTotal = days[6].total;
+
+    const allStats = statsByCategory.all || {};
+    const completed = allStats.completed || 0;
+    const totalEarn = allStats.earnings || 0;
+    const avg = completed > 0 ? Math.round(totalEarn / completed) : 0;
+
+    const byPlatform = {};
+    history.forEach(function(e){
+        const p = e.platform || 'Other';
+        byPlatform[p] = (byPlatform[p] || 0) + (Number(e.profit) || 0);
+    });
+
+    let best = '—';
+    let bestVal = 0;
+    Object.keys(byPlatform).forEach(function(p){
+        if (byPlatform[p] > bestVal) { bestVal = byPlatform[p]; best = p; }
+    });
+
+    setText('earnToday', '₹' + Math.round(todayTotal));
+    setText('earnWeek', '₹' + Math.round(weekTotal));
+    setText('earnAvg', '₹' + avg);
+    setText('earnBest', best);
+
+    const max = Math.max.apply(null, days.map(function(d){ return d.total; }).concat([1]));
+    const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+    chart.innerHTML = days.map(function(d, i){
+        const pct = d.total > 0 ? Math.max(8, Math.round((d.total / max) * 100)) : 3;
+        return '<div class="bar-wrap" title="₹' + Math.round(d.total) + ' on ' + d.date.toDateString() + '">'
+            + '<span class="bar-val">₹' + Math.round(d.total) + '</span>'
+            + '<div class="bar' + (i === 6 ? ' today' : '') + '" style="height:' + pct + '%"></div>'
+            + '<span class="bar-day">' + dayNames[d.date.getDay()] + '</span>'
+            + '</div>';
+    }).join('');
+
+    const rows = Object.keys(byPlatform)
+        .map(function(p){ return { platform: p, value: byPlatform[p] }; })
+        .sort(function(a, b){ return b.value - a.value; })
+        .slice(0, 4);
+
+    if (!rows.length) {
+        split.innerHTML = '<div class="earn-empty" style="padding:16px 12px">Complete a delivery to see your split by platform.</div>';
+        return;
+    }
+
+    const top = rows[0].value || 1;
+    split.innerHTML = rows.map(function(r){
+        return '<div class="split-row">'
+            + '<div class="split-top"><b>' + r.platform + '</b><span>₹' + Math.round(r.value) + '</span></div>'
+            + '<div class="split-bar"><i style="width:' + Math.round((r.value / top) * 100) + '%"></i></div>'
+            + '</div>';
+    }).join('');
+}
+
+/* =========================================
+   👋 HEADER / GREETING PAINT
+========================================= */
+
+function paintHeader(user){
+    if (!user) return;
+
+    const nameEl = document.getElementById('userName');
+    if (nameEl && user.name) nameEl.textContent = String(user.name).trim().split(' ')[0];
+
+    const ddUser = document.getElementById('ddUser');
+    if (ddUser) ddUser.textContent = user.email || 'Signed in';
+
+    const sub = document.getElementById('greetSub');
+    if (sub) {
+        const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' });
+        const planLabel = currentPlan && currentPlan !== 'none' ? currentPlan : 'No plan yet';
+        sub.textContent = today + ' · ' + planLabel;
+    }
 }
 
 // 🔥 GLOBAL FIX

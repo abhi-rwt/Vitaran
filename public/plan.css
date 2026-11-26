@@ -1,298 +1,195 @@
+/* =========================================================
+   VITARAN — My plan page
+   ========================================================= */
+
 .plan-container {
-    max-width: 900px;
-    margin: 30px auto;
-    padding: 0 20px;
+    width: min(940px, 100% - 32px);
+    margin: 0 auto;
+    padding: 24px 0 64px;
 }
 
 .back-btn {
-    display: inline-block;
-    margin-bottom: 20px;
-    color: #0a58ff;
-    text-decoration: none;
-    font-weight: 600;
-    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: .85rem;
+    font-weight: 650;
+    color: var(--muted);
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    transition: all var(--fast);
+    margin-bottom: 18px;
 }
+.back-btn:hover { color: var(--brand); border-color: rgba(37, 99, 235, .35); background: var(--brand-soft); }
 
-.back-btn:hover {
-    text-decoration: underline;
+.plan-page-head { margin-bottom: 22px; }
+.plan-page-head h1 {
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 800;
+    letter-spacing: -.035em;
+    margin: 12px 0 6px;
 }
+.plan-page-head p { color: var(--muted); font-size: .93rem; }
 
-.plan-header {
-    margin-bottom: 24px;
-}
-
-.plan-header h1 {
-    font-size: 24px;
-    font-weight: 700;
-    margin-bottom: 6px;
-}
-
-.plan-header p {
-    color: #6b7280;
-    font-size: 14px;
-}
-
+/* ---------------- Cards ---------------- */
 #plansContainer {
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
-    margin-bottom: 22px;
+    display: grid;
+    gap: 18px;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    align-items: start;
+    animation: fadeUp .45s var(--ease) both;
 }
 
 .current-plan-card {
-    background: #fff;
-    padding: 28px;
-    border-radius: 14px;
-    box-shadow: 0 8px 18px rgba(0,0,0,.04);
-    border-left: 4px solid #0a58ff;
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-xl);
+    padding: 24px;
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+}
+.current-plan-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: var(--grad);
+}
+.current-plan-card h2 {
+    font-size: 1.12rem;
+    font-weight: 750;
+    letter-spacing: -.02em;
 }
 
 .plan-header {
-    margin-bottom: 20px;
-    padding-bottom: 20px;
-    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+.plan-header .plan-price {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -.03em;
+    color: var(--brand);
+    white-space: nowrap;
 }
 
-.plan-header h2 {
-    font-size: 22px;
-    font-weight: 700;
-    margin-bottom: 8px;
-    color: #0a58ff;
-}
-
-.plan-price {
-    font-size: 20px;
-    font-weight: 700;
-    color: #1a1a1a;
-}
-
-.plan-status {
-    font-size: 13px;
-    color: #00a65a;
-    font-weight: 600;
-    margin-bottom: 20px;
-}
-
-.plan-status.error {
-    color: #ff3d00;
-}
-
-/* 🔥 FIXED: Plan Details Grid */
 .plan-details {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 20px;
-    margin: 20px 0;
-    padding: 20px 0;
+    gap: 9px;
+    padding: 14px;
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    margin-bottom: 16px;
 }
-
 .detail-row {
     display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.detail-row span {
-    font-size: 13px;
-    color: #6b7280;
-    font-weight: 500;
-}
-
-.detail-row strong {
-    font-size: 16px;
-    font-weight: 700;
-    color: #1a1a1a;
-}
-
-/* 🔥 FIXED: Features */
-.plan-features {
-    margin-top: 25px;
-    padding-top: 20px;
-    border-top: 1px solid #f0f0f0;
-}
-
-.plan-features h3 {
-    font-size: 16px;
-    margin-bottom: 15px;
-    font-weight: 700;
-    color: #1a1a1a;
-}
-
-.plan-features ul {
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    align-items: center;
+    justify-content: space-between;
     gap: 12px;
+    font-size: .86rem;
 }
+.detail-row span { color: var(--muted); }
+.detail-row strong { font-weight: 700; }
 
+.plan-features { margin-bottom: 18px; }
+.plan-features h3 {
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+    color: var(--muted-2);
+    margin-bottom: 10px;
+    font-weight: 700;
+}
+.plan-features ul { list-style: none; display: grid; gap: 8px; }
 .plan-features li {
-    padding-left: 24px;
     position: relative;
-    color: #444;
-    font-size: 14px;
+    padding-left: 22px;
+    font-size: .86rem;
+    color: var(--ink-2);
 }
-
-.plan-features li:before {
-    content: "•";
+.plan-features li::before {
+    content: "✓";
     position: absolute;
-    left: 8px;
-    color: #0a58ff;
-    font-weight: bold;
-    font-size: 18px;
-}
-
-/* 🔥 FIX: Card ke andar wala upgrade button HIDE KARO */
-.plan-actions {
-    display: none !important;
-}
-
-.upgrade-btn {
-    display: none !important;
-}
-
-/* Sirf bottom wala upgrade section dikhega */
-.upgrade-section {
-    text-align: center;
-    margin-top: 30px;
-}
-
-.btn-upgrade {
-    background: linear-gradient(135deg, #1e88ff, #00c6ff);
-    color: #fff;
-    padding: 14px 40px;
-    border-radius: 12px;
-    font-size: 15px;
-    font-weight: 700;
-    border: none;
-    cursor: pointer;
-    box-shadow: 0 6px 18px rgba(30,136,255,0.3);
-    transition: .25s;
-}
-
-.btn-upgrade:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 25px rgba(30,136,255,0.4);
-}
-
-/* Skeleton Loader */
-.skeleton {
-    animation: pulse 1.5s ease-in-out infinite;
-}
-
-.skeleton-title, .skeleton-text {
-    background: #e0e0e0;
-    border-radius: 4px;
-    margin-bottom: 12px;
-}
-
-.skeleton-title {
-    height: 24px;
-    width: 60%;
-}
-
-.skeleton-text {
+    left: 0;
+    top: 1px;
+    width: 16px;
     height: 16px;
-    width: 100%;
+    border-radius: 50%;
+    background: var(--ok-soft);
+    color: var(--ok);
+    font-size: .62rem;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
 }
 
-.skeleton-text.short {
-    width: 40%;
-}
-
-/* 🔥 FIX: No Plan Card */
-.no-plan-card {
-    background: #fff;
-    padding: 40px 28px;
-    border-radius: 14px;
-    box-shadow: 0 8px 18px rgba(0,0,0,.04);
-    text-align: center;
-    border: 2px dashed #e0e0e0;
-}
-
-.no-plan-card h2 {
-    font-size: 24px;
-    font-weight: 700;
-    color: #1a1a1a;
-    margin-bottom: 12px;
-}
-
-.no-plan-card p {
-    color: #6b7280;
-    font-size: 16px;
-    margin-bottom: 30px;
-}
-
-.buy-subscription-btn {
-    background: linear-gradient(135deg, #00c6ff, #1e88ff);
+.plan-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.upgrade-btn {
+    padding: 12px 20px;
+    border-radius: var(--r-md);
+    background: var(--grad);
     color: #fff;
-    padding: 14px 32px;
-    border-radius: 12px;
-    font-size: 16px;
+    font-size: .9rem;
     font-weight: 700;
-    border: none;
-    cursor: pointer;
-    box-shadow: 0 6px 18px rgba(0,198,255,0.3);
-    transition: .25s;
+    box-shadow: 0 10px 22px rgba(37, 99, 235, .26);
+    transition: transform var(--fast), box-shadow var(--fast);
+    flex: 1;
+    min-width: 150px;
 }
+.upgrade-btn:hover { transform: translateY(-1px); box-shadow: 0 14px 28px rgba(37, 99, 235, .32); }
 
-.buy-subscription-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 25px rgba(0,198,255,0.4);
+/* ---------------- Empty / error ---------------- */
+.no-plan-card {
+    text-align: center;
+    padding: 34px 24px;
+    background: var(--surface);
+    border: 1px dashed var(--line-2);
+    border-radius: var(--r-xl);
 }
-
-@keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.5; }
+.no-plan-card h2 { font-size: 1.15rem; margin-bottom: 8px; }
+.no-plan-card p { color: var(--muted); font-size: .9rem; margin-bottom: 18px; }
+.buy-subscription-btn {
+    padding: 13px 24px;
+    border-radius: var(--r-md);
+    background: var(--grad);
+    color: #fff;
+    font-weight: 700;
+    box-shadow: var(--shadow-brand);
 }
+.plan-status.error { color: var(--bad); font-weight: 650; }
 
-/* Dark Mode */
-body.dark .current-plan-card {
-    background: #1e293b;
-    box-shadow: 0 8px 18px rgba(0,0,0,.2);
+/* ---------------- Upgrade CTA ---------------- */
+.upgrade-section {
+    margin-top: 24px;
+    text-align: center;
+    padding: 22px;
+    border-radius: var(--r-xl);
+    background: var(--grad-soft);
+    border: 1px solid rgba(37, 99, 235, .18);
 }
-
-body.dark .detail-row strong {
-    color: #e2e8f0;
+.btn-upgrade {
+    padding: 13px 26px;
+    border-radius: var(--r-md);
+    background: var(--grad);
+    color: #fff;
+    font-weight: 700;
+    box-shadow: var(--shadow-brand);
+    transition: transform var(--fast), box-shadow var(--fast);
 }
+.btn-upgrade:hover { transform: translateY(-1px); box-shadow: 0 16px 32px rgba(37, 99, 235, .34); }
 
-body.dark .plan-features {
-    border-top-color: #334155;
-}
-
-body.dark .plan-header {
-    border-bottom-color: #334155;
-}
-
-body.dark .plan-header p {
-    color: #94a3b8;
-}
-
-body.dark .plan-header h2 {
-    color: #60a5fa;
-}
-
-body.dark .skeleton-title, 
-body.dark .skeleton-text {
-    background: #334155;
-}
-
-/* Responsive */
-@media(max-width: 768px) {
-    .plan-details {
-        grid-template-columns: repeat(2, 1fr);
-    }
-    
-    .plan-features ul {
-        grid-template-columns: 1fr;
-    }
-}
-
-@media(max-width: 480px) {
-    .plan-details {
-        grid-template-columns: 1fr;
-    }
-    
-    .current-plan-card {
-        padding: 20px;
-    }
+/* ---------------- Responsive ---------------- */
+@media (max-width: 620px) {
+    .plan-container { width: calc(100% - 24px); padding-top: 16px; }
+    #plansContainer { grid-template-columns: 1fr; }
+    .current-plan-card { padding: 18px; }
+    .plan-header .plan-price { font-size: 1.3rem; }
+    .upgrade-section { padding: 16px; }
 }
