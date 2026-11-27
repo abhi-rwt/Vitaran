@@ -107,7 +107,12 @@
     margin-bottom: 10px;
     font-weight: 700;
 }
-.plan-features ul { list-style: none; display: grid; gap: 8px; }
+.plan-features ul {
+    list-style: none;
+    display: grid;
+    gap: 8px 18px;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
 .plan-features li {
     position: relative;
     padding-left: 22px;
