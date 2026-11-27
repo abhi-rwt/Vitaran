@@ -77,7 +77,7 @@ function validEmail(email) {
 /* ===================== REGISTER ===================== */
 app.post("/api/auth/register", async (req, res) => {
   try {
-    let { name, email, phone, password } = req.body;
+    let { name, email, phone, password, aadhaar } = req.body;
 
     if (!name ||!email ||!phone ||!password)
       return res.json({ success: false, message: "All fields required" });
@@ -93,13 +93,22 @@ app.post("/api/auth/register", async (req, res) => {
     if (password.length < 6)
       return res.json({ success: false, message: "Password minimum 6 characters" });
 
+    if (aadhaar && !/^\d{12}$/.test(String(aadhaar).trim()))
+      return res.json({ success: false, message: "Aadhaar must be exactly 12 digits" });
+
     const exists = await User.findOne({ email });
     if (exists)
       return res.json({ success: false, message: "User already exists" });
 
     const hash = await bcrypt.hash(password, 10);
 
-    await User.create({ name, email, phone, password: hash });
+    await User.create({
+      name,
+      email,
+      phone,
+      password: hash,
+      ...(aadhaar ? { idType: "Aadhar", idNumber: String(aadhaar).trim() } : {})
+    });
 
     res.json({ success: true });
 
@@ -182,6 +191,9 @@ app.post("/api/auth/me", async (req, res) => {
         name: user.name,
         email: user.email,
         plan: user.plan,
+        phone: user.phone || null,
+        idType: user.idType || null,
+        idNumber: user.idNumber || null,
         photo: user.photo || null,
         isFirstLogin: user.isFirstLogin || false,
         isVerified: user.isVerified || false,
@@ -425,6 +437,39 @@ app.post("/api/payment/create-order", async (req, res) => {
   } catch (err) {
     console.log("Payment Error:", err);
     res.json({ status: "error", message: err.message });
+  }
+});
+
+// POST /api/user/update — profile edit (phone / aadhaar)
+app.post("/api/user/update", async (req, res) => {
+  try {
+    const { token, phone, aadhar } = req.body;
+    if (!token) return res.json({ success: false, error: "Please login again" });
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await User.findById(decoded.id);
+    if (!user) return res.json({ success: false, error: "User not found" });
+
+    if (phone) {
+      if (!/^\d{10}$/.test(phone))
+        return res.json({ success: false, error: "Phone must be exactly 10 digits" });
+      user.phone = phone;
+    }
+
+    const idNum = aadhar || req.body.idNumber;
+    if (idNum) {
+      if (!/^\d{12}$/.test(idNum))
+        return res.json({ success: false, error: "Aadhaar must be exactly 12 digits" });
+      user.idNumber = idNum;
+      user.idType = user.idType || "Aadhar";
+    }
+
+    await user.save();
+    res.json({ success: true });
+
+  } catch (err) {
+    console.log("Profile Update Error:", err);
+    res.json({ success: false, error: "Update failed" });
   }
 });
 

@@ -74,6 +74,15 @@
         </div>
 
         <div class="input-group">
+          <label for="aadhaar">Aadhaar number</label>
+          <input id="aadhaar" name="aadhaar" inputmode="numeric" autocomplete="off"
+            placeholder="12-digit Aadhaar number" required pattern="\d{12}" maxlength="12"
+            oninvalid="this.setCustomValidity('Aadhaar number must be exactly 12 digits')"
+            oninput="this.setCustomValidity(''); this.value=this.value.replace(/\D/g,'')">
+          <div class="pw-hint">Isi se aapka profile verify hoga — dobara nahi maanga jayega.</div>
+        </div>
+
+        <div class="input-group">
           <label for="password">Password</label>
           <div class="pw-wrap">
             <input type="password" id="password" name="password" autocomplete="new-password"
@@ -94,7 +103,7 @@
       </div>
     </div>
 
-    <p class="auth-foot">You can complete your Aadhaar/PAN verification from the dashboard after your first login.</p>
+    <p class="auth-foot">Aadhaar number se aapka profile verify hoga — login ke baad sirf profile photo add karni hogi.</p>
   </main>
 </div>
 
@@ -111,6 +120,7 @@ async function register(e){
   const name = document.getElementById("name").value.trim();
   const email = document.getElementById("email").value.trim();
   const phone = document.getElementById("phone").value.trim();
+  const aadhaar = document.getElementById("aadhaar").value.trim();
   const password = document.getElementById("password").value;
   const reset = setLoading(btn, "Creating account…");
 
@@ -118,7 +128,7 @@ async function register(e){
     const res = await fetch("/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, phone, password })
+      body: JSON.stringify({ name, email, phone, aadhaar, password })
     });
 
     const data = await res.json();

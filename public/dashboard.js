@@ -303,6 +303,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         console.log('🔥 Dashboard - User plan from API:', user.plan);
         updatePlanBadge(user.plan);
         paintHeader(user);
+        prefillVerification(user);
 
         // 🔥 FIX: Agar verified hai toh card hamesha hide kar do
         if (user.profileCompleted || user.isVerified) {
@@ -1323,7 +1324,7 @@ function openProfileModal() {
             document.getElementById("phoneField").value = currentUserData.phone || '';
 
             // Display masked aadhar
-            const aadhar = currentUserData.aadhar || '';
+            const aadhar = currentUserData.idNumber || currentUserData.aadhar || '';
             if (aadhar.length > 4) {
                 const masked = 'XXXX-XXXX-' + aadhar.slice(-4);
                 document.getElementById("aadharField").value = masked;
@@ -1384,7 +1385,7 @@ async function saveProfile() {
         const token = localStorage.getItem("token");
         const phone = document.getElementById("phoneField").value;
         const aadharEditField = document.getElementById("aadharEditField");
-        const aadhar = aadharEditField.style.display === 'block'? aadharEditField.value : currentUserData.aadhar;
+        const aadhar = aadharEditField.style.display === 'block' ? aadharEditField.value : (currentUserData.idNumber || currentUserData.aadhar || '');
 
         if (phone &&!/^\d{10}$/.test(phone)) {
             showToast("Invalid phone number (10 digits)", "error");
@@ -1413,7 +1414,7 @@ async function saveProfile() {
             showToast("Profile updated successfully ✅");
             closeProfileModal();
             currentUserData.phone = phone;
-            currentUserData.aadhar = aadhar;
+            currentUserData.idNumber = aadhar;
         } else {
             showToast("Profile update failed: " + data.error, "error");
         }
@@ -1597,6 +1598,30 @@ function renderEarningsSummary(){
             + '<div class="split-bar"><i style="width:' + Math.round((r.value / top) * 100) + '%"></i></div>'
             + '</div>';
     }).join('');
+}
+
+/* =========================================
+   🪪 VERIFY MODAL PREFILL (signup pe liya tha)
+========================================= */
+
+function prefillVerification(user){
+    if (!user) return;
+
+    if (user.phone) {
+        const phoneField = document.getElementById('phoneField');
+        if (phoneField && !phoneField.value) phoneField.value = user.phone;
+    }
+
+    if (!user.idNumber) return;
+
+    const numInput = document.getElementById('idNumber');
+    const typeSelect = document.getElementById('idType');
+
+    if (typeSelect) {
+        const t = String(user.idType || '').toLowerCase();
+        typeSelect.value = t.indexOf('pan') === 0 ? 'pan' : 'aadhaar';
+    }
+    if (numInput) numInput.value = user.idNumber;
 }
 
 /* =========================================

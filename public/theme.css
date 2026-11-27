@@ -346,6 +346,10 @@ input:focus, select:focus, textarea:focus,
 }
 input:disabled, input[readonly] { opacity: .75; cursor: default; }
 
+/* Edge/IE apna alag "eye" icon dikhata hai — humara custom toggle hi rahe */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear { display: none; width: 0; height: 0; }
+
 /* ------------------------------ Header ------------------------------ */
 .header {
   position: sticky;
